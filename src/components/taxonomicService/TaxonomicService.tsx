@@ -9,7 +9,7 @@ import { Container, Row, Col } from 'react-bootstrap';
 import { useAppSelector, useAppDispatch, useFetch } from 'app/Hooks';
 
 /* Import Store */
-import { getApiRequestStatus } from 'api/apiStatus';
+import { getApiRequestStatus, isNotFoundError } from 'api/apiStatus';
 import { setApiStatus } from 'redux-store/AppStore';
 import { getTaxonomicService, setTaxonomicService } from 'redux-store/TaxonomicServiceSlice';
 
@@ -38,6 +38,7 @@ const TaxonomicService = () => {
     /* Base variables */
     const taxonomicService: TaxonomicServiceType | undefined = useAppSelector(getTaxonomicService);
     const [errorMessage, setErrorMessage] = useState<string | undefined>();
+    const [notFound, setNotFound] = useState<boolean>(false);
     const [displaySpinner, setDisplaySpinner] = useState<boolean>(false);
     const taxonomicServiceID: string = `${params.prefix}/${params.suffix}`;
 
@@ -49,6 +50,7 @@ const TaxonomicService = () => {
             dispatch(setApiStatus('available'));
         },
         ErrorHandler: (error: Error) => {
+            setNotFound(isNotFoundError(error));
             setErrorMessage(error.message);
 
             dispatch(setApiStatus(getApiRequestStatus(error)));
@@ -226,14 +228,18 @@ const TaxonomicService = () => {
                                 <Col className="d-flex flex-column justify-content-center align-items-center">
                                     <Row>
                                         <Col>
-                                            <p>{`An error occurred whilst searching for Taxonomic Service with ID: ${taxonomicServiceID}`}</p>
+                                            <p>{notFound
+                                                ? 'This taxonomic service is not available. It may have been removed, or be awaiting review.'
+                                                : `An error occurred whilst searching for Taxonomic Service with ID: ${taxonomicServiceID}`}</p>
                                         </Col>
                                     </Row>
-                                    <Row className="mt-2">
-                                        <Col>
-                                            <p>{errorMessage}</p>
-                                        </Col>
-                                    </Row>
+                                    {!notFound &&
+                                        <Row className="mt-2">
+                                            <Col>
+                                                <p>{errorMessage}</p>
+                                            </Col>
+                                        </Row>
+                                    }
                                     <Row className="mt-2">
                                         <Col>
                                             <p>
