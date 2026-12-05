@@ -39,4 +39,19 @@ describe('ORCID owner-only lookup', () => {
         expect(options?.params?.query).toBeUndefined();
         expect(options?.headers?.Authorization).toBe('Bearer synthetic-auth');
     });
+    it('matches a legacy ORCID URL and preserves uppercase X', async () => {
+        storeAuthToken('synthetic-auth');
+        vi.mocked(axios.get).mockResolvedValue({
+            data: { taxonomicExperts: [{ taxonomicExpert: {
+                '@id': 'test/expert', 'schema:person': { 'schema:orcid': 'https://orcid.org/0000-0002-1694-233x' },
+            } }], metadata: { totalRecords: 1 } },
+        });
+        expect(await checkIfOrcidExists('0000-0002-1694-233X', true)).not.toBeNull();
+    });
+
+    it('does not silently treat an unavailable ownership lookup as a new profile', async () => {
+        storeAuthToken('synthetic-auth');
+        vi.mocked(axios.get).mockRejectedValue(new Error('Unavailable'));
+        await expect(checkIfOrcidExists('0000-0002-1825-0097', true)).rejects.toThrow('Unavailable');
+    });
 });

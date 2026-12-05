@@ -161,7 +161,7 @@ const FormBuilder = (props: Props) => {
 
         const applyLockedFieldValues = (targetValues: Dict) => {
             Object.entries(LockedFieldValues ?? {}).forEach(([jsonPath, fieldValue]) => {
-                if (fieldValue !== undefined && fieldValue !== null && fieldValue !== '') {
+                if (fieldValue !== undefined && fieldValue !== null) {
                     jp.value(targetValues, jsonPath, cloneDeep(fieldValue));
                 }
             });
@@ -465,7 +465,7 @@ const FormBuilder = (props: Props) => {
                             };
                         } else if (globalThis.location.pathname.includes('/te')) {
                             Object.entries(LockedFieldValues ?? {}).forEach(([jsonPath, fieldValue]) => {
-                                if (fieldValue !== undefined && fieldValue !== null && fieldValue !== '') {
+                                if (fieldValue !== undefined && fieldValue !== null) {
                                     jp.value(values, jsonPath, cloneDeep(fieldValue));
                                 }
                             });

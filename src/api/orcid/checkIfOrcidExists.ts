@@ -6,9 +6,7 @@ import { TaxonomicExpert, CordraResultArray, Dict } from 'app/Types';
  * @param orcid - The ORCID to check.
  * @returns Existing expert if found, otherwise null.
  */
-const checkIfOrcidExists = async (orcid: string): Promise<TaxonomicExpert | null> => {
-
-    console.log('Checking if orcid exists:', orcid);
+const checkIfOrcidExists = async (orcid: string, failOnError = false): Promise<TaxonomicExpert | null> => {
 
     if (!orcid || typeof orcid !== 'string') {
         console.warn('ORCID is undefined or not a string:', orcid);
@@ -103,7 +101,10 @@ const checkIfOrcidExists = async (orcid: string): Promise<TaxonomicExpert | null
 
     try {
         const authToken = getStoredAuthToken();
-        if (!authToken) return null;
+        if (!authToken) {
+            if (failOnError) throw new Error('ORCID session is missing.');
+            return null;
+        }
 
         const commonHeaders = {
             'x-marketplace-token': import.meta.env.VITE_MARKETPLACE_API_TOKEN,
@@ -134,24 +135,19 @@ const checkIfOrcidExists = async (orcid: string): Promise<TaxonomicExpert | null
             taxonomicExperts = normalizeExperts(fallbackResponse.data as Dict);
         }
 
-        const normalizedOrcid = orcid.trim().toUpperCase();
+        const normalize = (id: string) => id.trim().replace(/^https:\/\/orcid\.org\//i, '').toUpperCase();
+        const normalizedOrcid = normalize(orcid);
         const exactOrcidMatch = taxonomicExperts.find((expert) => {
             const expertOrcid = getExpertOrcid(expert);
-            return typeof expertOrcid === 'string' && expertOrcid.trim().toUpperCase() === normalizedOrcid;
+            return typeof expertOrcid === 'string' && normalize(expertOrcid) === normalizedOrcid;
         }) ?? null;
 
         // Never substitute another profile when the ORCID does not match.
         const existingExpert = exactOrcidMatch;
 
-        if (existingExpert) {
-            console.log('Orcid exists:', existingExpert.taxonomicExpert?.['schema:person']?.['schema:orcid']);
-            return existingExpert;
-        }
-
-        console.log('Orcid does not match:', orcid);
-        return null;
+        return existingExpert;
     } catch (error) {
-        console.error('Orcid existence check failed:', error);
+        if (failOnError) throw error;
         return null;
     }
 };

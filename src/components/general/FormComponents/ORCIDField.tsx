@@ -209,6 +209,17 @@ const SearchForOrcid = async () => {
         )
     });
 
+    if (isDisabled) {
+        return (
+            <div>
+                <p>{field.title}</p>
+                <p className="fs-5 fs-lg-4">
+                    {currentOrcid || 'No ORCID linked. Sign in with ORCID to register a verified identifier.'}
+                </p>
+            </div>
+        );
+    }
+
     return (
         <div>
             <Row>
