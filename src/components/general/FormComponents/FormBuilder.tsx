@@ -3,6 +3,7 @@ import { useCaptchaHook } from "@aacn.eu/use-friendly-captcha";
 import { Formik, Form, useFormikContext } from "formik";
 import jp from 'jsonpath';
 import { cloneDeep, isEmpty, merge } from "lodash";
+import { isBlankSubmissionValue, prepareSubmission, makeExpertConsent } from "./submissionValues";
 import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { Row, Col } from 'react-bootstrap';
@@ -70,6 +71,7 @@ const FormBuilder = (props: Props) => {
     const { formTemplate, OrcidData, TaxonomicExpert, Email, LockedFieldValues, OnResetRegistration, SetCompleted } = props;
 
     const submitting = useRef(false);
+    const [consentAccepted, setConsentAccepted] = useState(false);
 
     const isExpertForm = globalThis.location.pathname.includes('/te');
 
@@ -367,6 +369,10 @@ const FormBuilder = (props: Props) => {
                 enableReinitialize={true}
                 onSubmit={async (values) => {
                     if (submitting.current) return;
+                    if (isExpertForm && !consentAccepted) {
+                        setErrorMessage('Please explicitly accept the expert privacy notice.');
+                        return;
+                    }
                     setErrorMessage(undefined);
                     await new Promise((resolve) => setTimeout(resolve, 100));
 
@@ -375,7 +381,7 @@ const FormBuilder = (props: Props) => {
 
                     const ValidateArrayComponentObject = (value: Dict) => {
                         Object.values(value).forEach(subValue => {
-                            if (isEmpty(subValue)) {
+                            if (isBlankSubmissionValue(subValue)) {
                                 // ! \\ DEBUG TO ACCEPT EMPTY ROR affiliation
                                 if (value.hasOwnProperty('schema:affiliation')) {
                                     validationFlag = false;
@@ -385,17 +391,18 @@ const FormBuilder = (props: Props) => {
                     };
                     const ValidateArrayComponent = (field: Dict) => {
                         Object.values(field).forEach(value => {
-                            if (Array.isArray(value) && isEmpty(value)) {
+                            if (Array.isArray(value) && isBlankSubmissionValue(value)) {
                                 validationFlag = false;
-                            } else if (typeof (value) === 'object') {
+                            } else if (value !== null && typeof (value) === 'object') {
                                 ValidateArrayComponentObject(value);
-                            } else if (!value) {
+                            } else if (isBlankSubmissionValue(value)) {
                                 validationFlag = false;
                             }
                         });
                     };
 
                     const ValidateArray = (fieldArray: Dict[]) => {
+                        if (!Array.isArray(fieldArray) || fieldArray.length === 0) { validationFlag = false; return; }
                         fieldArray.forEach(field => {
                             if (typeof (field) === 'object') {
                                 ValidateArrayComponent(field);
@@ -404,7 +411,7 @@ const FormBuilder = (props: Props) => {
                     };
 
                     Object.values(formSections).forEach(formSection => {
-                        if ((formSection?.applicableToServiceTypes?.some(type => values['schema:service']['schema:serviceType'].includes(type))) || !formSection.applicableToServiceTypes) {
+                        if ((formSection?.applicableToServiceTypes?.some(type => values['schema:service']?.['schema:serviceType']?.includes(type))) || !formSection.applicableToServiceTypes) {
                             formSection.fields.filter(field => field.required).forEach(field => {
                                 const noOrcidSelected = jp.value(values, "$['schema:person']['schema:noOrcid']") === true;
 
@@ -416,7 +423,7 @@ const FormBuilder = (props: Props) => {
                                     const array = jp.value(values, field.jsonPath.split("['index']").at(0) as string);
 
                                     ValidateArray(array);
-                                } else if (isEmpty(jp.value(values, field.jsonPath))) {
+                                } else if (isBlankSubmissionValue(jp.value(values, field.jsonPath))) {
                                     validationFlag = false;
                                 }
                             });
@@ -429,24 +436,8 @@ const FormBuilder = (props: Props) => {
                         /* Start loading indication */
                         setLoading(true);
 
-                        /**
-                         * Function to search for and remove empty properties in the given form values object
-                         * @param obj The form values object
-                         */
-                        const RemoveEmptyProperties = (obj: Dict) => {
-                            for (const key in obj) {
-                                if (isEmpty(obj[key]) || (Array.isArray(obj[key]) && !obj[key].some((value: string) => !!value))) {
-                                    delete obj[key];
-                                } else if (typeof obj[key] === 'object') {
-                                    RemoveEmptyProperties(obj[key]);
-                                }
-                            };
-                        };
-
                         if (globalThis.location.pathname.includes('/ts')) {
-                            let taxonomicServiceRecord = cloneDeep(values);
-
-                            RemoveEmptyProperties(taxonomicServiceRecord);
+                            let taxonomicServiceRecord = prepareSubmission(cloneDeep(values));
                             CheckForIrrelevantClasses(taxonomicServiceRecord);
 
                             try {
@@ -479,22 +470,25 @@ const FormBuilder = (props: Props) => {
                             let taxonomicExpertRecord = cloneDeep(values);
 
                             if (taxonomicExpertRecord?.['schema:person']) {
+                                if (taxonomicExpertRecord['schema:person']['schema:noAffiliation'] === true) {
+                                    taxonomicExpertRecord['schema:person']['schema:affiliation'] = null;
+                                }
                                 delete taxonomicExpertRecord['schema:person']['schema:noOrcid'];
                                 delete taxonomicExpertRecord['schema:person']['schema:noAffiliation'];
                             }
 
-                            RemoveEmptyProperties(taxonomicExpertRecord);
+                            taxonomicExpertRecord = prepareSubmission(taxonomicExpertRecord, Boolean(expertRecord?.['@id']));
                             CheckForIrrelevantClasses(taxonomicExpertRecord);
 
                             try {
                                 if (expertRecord?.['@id']) {
                                     await UpdateTaxonomicExpert({
                                         id: expertRecord['@id'],
-                                        updatedData: taxonomicExpertRecord, captchaSolution
+                                        updatedData: taxonomicExpertRecord, captchaSolution, consent: makeExpertConsent()
                                     });
                                 } else {
                                     await InsertTaxonomicExpert({
-                                        taxonomicExpertRecord, captchaSolution
+                                        taxonomicExpertRecord, captchaSolution, consent: makeExpertConsent()
                                     });
                                 }
 
@@ -591,6 +585,8 @@ const FormBuilder = (props: Props) => {
                                                 className="form-check-input"
                                                 type="checkbox"
                                                 id="consentCheck"
+                                                checked={consentAccepted}
+                                                onChange={event => setConsentAccepted(event.target.checked)}
                                                 required
                                             />
                                             <label className="form-check-label" htmlFor="consentCheck">

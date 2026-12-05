@@ -84,7 +84,8 @@ const IntField = (props: Props) => {
                             }
 
                             if (/^\d+$/.test(rawValue)) {
-                                setFieldValue(fieldName, rawValue);
+                                const number = Number(rawValue);
+                                if (Number.isSafeInteger(number) && number >= 0) setFieldValue(fieldName, number);
                             }
                         }}
                     />

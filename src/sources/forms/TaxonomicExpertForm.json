@@ -701,28 +701,28 @@
         "type": "object",
         "fields": [
             {
-                "jsonPath": "$['schema:publicationNumber']['identifier']",
+                "jsonPath": "$['schema:publicationNumber']['schema:identifier']",
                 "title": "Identification keys",
                 "description": "The number of identification keys",
                 "type": "int",
                 "required": false
             },
             {
-                "jsonPath": "$['schema:publicationNumber']['scholarlyArticle']",
+                "jsonPath": "$['schema:publicationNumber']['schema:scholarlyArticle']",
                 "title": "Research papers",
                 "description": "The number of scientific papers",
                 "type": "int",
                 "required": false
             },
             {
-                "jsonPath": "$['schema:publicationNumber']['book']",
+                "jsonPath": "$['schema:publicationNumber']['schema:book']",
                 "title": "Books",
                 "description": "The number of books",
                 "type": "int",
                 "required": false
             },
             {
-                "jsonPath": "$['schema:publicationNumber']['creativeWork']",
+                "jsonPath": "$['schema:publicationNumber']['schema:creativeWork']",
                 "title": "Other",
                 "description": "The number of other publications",
                 "type": "int",
