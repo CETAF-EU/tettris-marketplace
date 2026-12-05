@@ -2,7 +2,7 @@
 import { useCaptchaHook } from "@aacn.eu/use-friendly-captcha";
 import { Formik, Form, useFormikContext } from "formik";
 import jp from 'jsonpath';
-import { cloneDeep, isEmpty, merge } from "lodash";
+import { cloneDeep, merge } from "lodash";
 import { isBlankSubmissionValue, prepareSubmission, makeExpertConsent } from "./submissionValues";
 import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
