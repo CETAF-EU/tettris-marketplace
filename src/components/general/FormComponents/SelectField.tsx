@@ -46,7 +46,7 @@ const SelectField = (props: Props) => {
 
         if (field.mapping) {
             if (typeof (field.mapping) === 'object') {
-                label = field.mapping[option]
+                label = field.mapping[option] ?? option
             } else if (field.mapping === 'licenses') {
                 label = SPDXLicenses.licenses.find(license => license.detailsUrl === option)?.name ?? option;
             }
@@ -74,7 +74,7 @@ const SelectField = (props: Props) => {
                 values={values}
             />
             <Select placeholder="Select an option"
-                options={selectItems.toSorted((a, b) => a.label > b.label ? 1 : 0)}
+                options={selectItems.toSorted((a, b) => a.label.localeCompare(b.label))}
                 value={selectedOption}
                 className={`${formFieldClass} mt-1`}
                 isDisabled={field.disabled}

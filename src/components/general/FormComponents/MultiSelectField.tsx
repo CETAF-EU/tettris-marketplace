@@ -45,7 +45,7 @@ const MultiSelectField = (props: Props) => {
 
         if (field.mapping) {
             if (typeof (field.mapping) === 'object') {
-                label = field.mapping[option]
+                label = field.mapping[option] ?? option
             }
         } else {
             label = option;
