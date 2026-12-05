@@ -331,6 +331,9 @@ const SearchForOrcid = async () => {
 
                                 setNoOrcid(false);
                                 SetFieldValue(noOrcidJsonPath.replace('$', ''), false);
+                                if (field.jsonPath.includes("['schema:author']") && dropdownOption?.value) {
+                                    SetFieldValue(formikJsonPath.replace("['schema:identifier']", "['schema:name']"), dropdownOption.label || '');
+                                }
                                 validateOrcid(dropdownOption?.value ?? '')
                             }}
                         />

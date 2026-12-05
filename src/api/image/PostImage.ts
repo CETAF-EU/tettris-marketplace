@@ -15,7 +15,10 @@ export async function postImage(file: File | string): Promise<{ url: string }> {
             ia[i] = byteString.charCodeAt(i);
         }
         const blob = new Blob([ab], { type: mimeString });
-        formData.append('file', blob, 'image.png');
+        const suffix: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+        const extension = suffix[mimeString];
+        if (!extension) throw new Error('Choose a PNG, JPEG or WebP image.');
+        formData.append('file', blob, 'image.' + extension);
     } else {
         formData.append('file', file);
     }

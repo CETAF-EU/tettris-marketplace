@@ -94,8 +94,7 @@ const Policy = () => {
 
                                 <h3 className="fw-bold mt-4 mb-2">Updates, correction and deletion</h3>
                                 <p>
-                                    Users can update their profiles and request deletion of their profile at any time by logging
-                                    on the registration form.
+                                    Users can sign in on the registration form to update their profiles. To request deletion or withdraw consent, contact CETAF through the Marketplace support page.
                                 </p>
                                 <p>
                                     To ensure data quality, CETAF may periodically contact profile holders (e.g. every year) to
@@ -106,8 +105,7 @@ const Policy = () => {
                                 <p>
                                     Where profile information can no longer be verified and no response is received over an
                                     extended period (e.g. two years), the profile may be unpublished or removed in accordance
-                                    with the GDPR principle of storage limitation. Where possible, unpublished profiles may be
-                                    restored upon request.
+                                    with the GDPR principle of storage limitation. A permanently deleted profile cannot be restored through the Marketplace. Contact CETAF to discuss a new registration or any available staff-managed recovery.
                                 </p>
 
                                 <h3 className="fw-bold mt-4 mb-2">Third party links disclaimer</h3>

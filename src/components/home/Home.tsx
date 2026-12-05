@@ -1,5 +1,6 @@
 /* Import Dependencies */
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Container, Row, Col } from 'react-bootstrap';
 
 /* Import Hooks */
@@ -34,6 +35,9 @@ const Home = () => {
     /* Hooks */
     const dispatch = useAppDispatch();
     const fetch = useFetch();
+    const navigate = useNavigate();
+    const [query, setQuery] = useState('');
+    const [category, setCategory] = useState('');
 
     /* Base variables */
     const [counts, setCounts] = useState<Dict>({
@@ -105,6 +109,22 @@ const Home = () => {
                                         </Col>
                                     </Row>
 
+                                    <form className="mt-4" onSubmit={event => {
+                                        event.preventDefault();
+                                        const params = new URLSearchParams();
+                                        if (query.trim()) params.set('query', query.trim());
+                                        if (category) params.set('serviceType', category);
+                                        navigate('/search?' + params.toString());
+                                    }}>
+                                        <div className="d-flex flex-wrap gap-2">
+                                            <input aria-label="Search the Marketplace" className="form-control w-auto flex-grow-1" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search the Marketplace" maxLength={200} />
+                                            <select aria-label="Catalogue category" className="form-select w-auto" value={category} onChange={event => setCategory(event.target.value)}>
+                                                <option value="">Services</option>
+                                                <option value="taxonomicExpert">Experts</option>
+                                            </select>
+                                            <button type="submit" className="btn btn-light">Search</button>
+                                        </div>
+                                    </form>
                                     {/* Search Bar */}
                                     <Row className="h-25 h-lg-auto mt-5 px-3 px-lg-0">
                                         <Col xs={{ span: 12 }} lg={{ span: 5 }}

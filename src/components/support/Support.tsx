@@ -94,31 +94,10 @@ const Support = () => {
 
                                         <h4 className="fw-bold mt-4 mb-3">How to Use the Marketplace</h4>
                                         <div className="d-flex flex-column gap-3">
-                                            <div>
-                                                <h5 className="fw-semibold">For Requesters:</h5>
-                                                <ol className="ps-3">
-                                                    <li>Browse available services and registered experts</li>
-                                                    <li>Submit a request for identification or consultation</li>
-                                                    <li>Provide relevant data, images, and deadlines</li>
-                                                    <li>Review proposals and select an expert or tool</li>
-                                                    <li>Receive your results or feedback directly via the platform</li>
-                                                </ol>
-                                            </div>
-                                            <div>
-                                                <h5 className="fw-semibold">For Taxonomists and Service Providers:</h5>
-                                                <ol className="ps-3">
-                                                    <li>Register and describe your expertise or tool</li>
-                                                    <li>Respond to open requests or publish your service in the catalogue</li>
-                                                    <li>Ensure your profile or tool meets community quality requirements</li>
-                                                    <li>Maintain your listing to remain visible and searchable</li>
-                                                    <li>Collaborate with users through the platform’s interface</li>
-                                                </ol>
-                                            </div>
+                                            <p>Search the catalogue for taxonomic services and published expert profiles. Use the filters to narrow your results, open a listing to view details, and use the provided contact mechanism for experts or the service's own contact information.</p>
+                                            <p>To register your expertise, sign in with ORCID or a verified email, complete the expert form, accept the privacy notice and submit for CETAF review. Returning experts can sign in to update their profile. To suggest a service, use the service registration form. Reference collection requests are handled by the support desk.</p>
+                                            <p>Publication follows CETAF moderation. The Marketplace does not manage project requests, proposals, payments or delivery of results.</p>
                                         </div>
-
-                                        <p className="mt-4">
-                                            The marketplace will evolve over time, based on community feedback and technical input.
-                                        </p>
                                         <Col className="d-flex flex-column align-items-center mt-5">
                                             <Row><Col><h2 className="fs-2 fw-lightBold">Support</h2></Col></Row>
                                             <Row className="mt-2"><Col><p>You can contact us at support@dissco.jitbit.com for any questions or issues you may have.</p></Col></Row>

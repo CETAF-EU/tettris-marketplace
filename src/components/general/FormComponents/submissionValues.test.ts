@@ -16,4 +16,8 @@ describe('submission values', () => {
     it('removes empty array entries on creation', () => {
         expect(prepareSubmission({ list: ['', 'test', false, 0] })).toEqual({ list: ['test', false, 0] });
     });
+    it('does not shift positional service metadata slots', () => {
+        expect(prepareSubmission({ 'schema:additionalProperty': [[], ['store'], 'free'] }))
+            .toEqual({ 'schema:additionalProperty': [null, ['store'], 'free'] });
+    });
 });

@@ -15,19 +15,21 @@ export const isBlankSubmissionValue = (value: unknown): boolean => {
 // Only explicitly present fields are serialized. Empty fields on an update
 // are null, allowing the server's merge to clear them instead of restoring old values.
 export const prepareSubmission = (values: Dict, update = false): Dict => {
-    const clean = (value: unknown, patch: boolean): unknown => {
+    const clean = (value: unknown, patch: boolean, key?: string): unknown => {
         if (isBlankSubmissionValue(value)) return patch ? null : undefined;
         if (Array.isArray(value)) {
+            // Some service metadata arrays use defined positional slots.
+            if (key === 'schema:additionalProperty') return value.map(item => clean(item, false) ?? null);
             return value.map(item => clean(item, false)).filter(item => item !== undefined);
         }
         if (isPlainObject(value)) {
             return Object.fromEntries(Object.entries(value).map(([key, item]) =>
-                [key, clean(item, patch)]).filter(([, item]) => item !== undefined));
+                [key, clean(item, patch, key)]).filter(([, item]) => item !== undefined));
         }
         return value;
     };
     return Object.fromEntries(Object.entries(values).map(([key, value]) =>
-        [key, clean(value, update)]).filter(([, value]) => value !== undefined));
+        [key, clean(value, update, key)]).filter(([, value]) => value !== undefined));
 };
 
 export const makeExpertConsent = () => ({
