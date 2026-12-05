@@ -6,9 +6,7 @@ import { TaxonomicExpert, CordraResultArray, Dict } from 'app/Types';
  * @param email - The email to check.
  * @returns Existing expert if found, otherwise null.
  */
-const checkIfEmailExists = async (email: string): Promise<TaxonomicExpert | null> => {
-
-    console.log('Checking if email exists:', email);
+const checkIfEmailExists = async (email: string, failOnError = false): Promise<TaxonomicExpert | null> => {
 
     let taxonomicExperts: TaxonomicExpert[] = [];
     // The API builds an authenticated ownership query; no private-field public search.
@@ -98,7 +96,10 @@ const checkIfEmailExists = async (email: string): Promise<TaxonomicExpert | null
     
     try {
         const authToken = getStoredAuthToken();
-        if (!authToken) return null;
+        if (!authToken) {
+            if (failOnError) throw new Error('Authenticated profile lookup required.');
+            return null;
+        }
 
         const commonHeaders = {
             'x-marketplace-token': import.meta.env.VITE_MARKETPLACE_API_TOKEN,
@@ -136,24 +137,20 @@ const checkIfEmailExists = async (email: string): Promise<TaxonomicExpert | null
         }
 
         const normalizedEmail = email.trim().toLowerCase();
-        const exactEmailMatch = taxonomicExperts.find((expert) => {
+        const exactEmailMatches = taxonomicExperts.filter((expert) => {
             const expertEmail = getExpertEmail(expert);
             return typeof expertEmail === 'string' && expertEmail.trim().toLowerCase() === normalizedEmail;
-        }) ?? null;
-
-        // The Cordra query already filters by email. Keep first normalized match as fallback
-        // when profile keys are shaped differently and exact email extraction misses it.
-        const existingExpert = exactEmailMatch ?? taxonomicExperts[0] ?? null;
-
-        if (existingExpert) {
-            console.log('Email exists:', existingExpert.taxonomicExpert?.['schema:person']?.['schema:email']);
-            return existingExpert;
+        });
+        if (exactEmailMatches.length > 1) throw new Error('Multiple matching profiles; contact support.');
+        if (failOnError && (!Array.isArray(data.taxonomicExperts) ||
+            typeof (data as Dict).metadata?.totalRecords !== 'number' ||
+            taxonomicExperts.length !== (data as Dict).metadata.totalRecords)) {
+            throw new Error('Incomplete profile lookup.');
         }
-
-        console.log('Email does not match:', email);
-        return null;
+        // Never select a different profile as a fallback.
+        return exactEmailMatches[0] ?? null;
     } catch (error) {
-        console.error('Email existence check failed:', error);
+        if (failOnError) throw error;
         return null;
     }
 };

@@ -318,6 +318,23 @@ const TaxonomicForm = () => {
                 return;
             }
 
+            // The email code has now been consumed. If the lookup fails or
+            // identifies a different existing profile, do not open a new form.
+            try {
+                const existingEmailExpert = await checkIfEmailExists(pendingEmail, true);
+                const existingId = existingEmailExpert?.taxonomicExpert?.['@id'];
+                const currentId = expertExists?.taxonomicExpert?.['@id'];
+                if (existingEmailExpert && (!currentId || existingId !== currentId)) {
+                    handleClearOrcidSession();
+                    setLoginError('This verified email is associated with an existing profile. Sign in by email or contact Marketplace support.');
+                    return;
+                }
+            } catch {
+                handleClearOrcidSession();
+                setLoginError('Unable to verify your existing profile. Please sign in again before creating a profile.');
+                return;
+            }
+
             const updatedOrcidUserData: RegistrationOrcidUserData = orcidUserData
                 ? { ...orcidUserData, email: pendingEmail }
                 : { email: pendingEmail };
@@ -476,7 +493,16 @@ const TaxonomicForm = () => {
 
                                                                 // Look up pending profiles only after the email code is verified.
                                                                 const authenticatedEmail = pendingEmail;
-                                                                const existingEmailExpert = await checkIfEmailExists(authenticatedEmail);
+                                                                let existingEmailExpert: TaxonomicExpert | null;
+                                                                try {
+                                                                    existingEmailExpert = await checkIfEmailExists(authenticatedEmail, true);
+                                                                } catch {
+                                                                    clearStoredAuthToken();
+                                                                    setTokenRequested(false);
+                                                                    setLoginError('Unable to verify your existing profile. Please request a new code and try again.');
+                                                                    updateRegistrationSession({ tokenRequested: false, isLoggedIn: false, expertProfile: null });
+                                                                    return;
+                                                                }
                                                                 const draftValues = getExpertDraftValues(existingEmailExpert);
 
                                                                 setExpertExists(existingEmailExpert);

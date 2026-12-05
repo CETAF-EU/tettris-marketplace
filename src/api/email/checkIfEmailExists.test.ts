@@ -39,4 +39,19 @@ describe('verified owner email lookup', () => {
         expect(options?.params?.query).toBeUndefined();
         expect(options?.headers?.Authorization).toBe('Bearer synthetic-auth');
     });
+    it('never returns another profile as an email match', async () => {
+        storeAuthToken('synthetic-auth');
+        vi.mocked(axios.get).mockResolvedValue({ data: {
+            taxonomicExperts: [{ taxonomicExpert: { '@id': 'test/other', 'schema:person': { 'schema:email': 'other@example.invalid' } } }],
+            metadata: { totalRecords: 1 },
+        }});
+        expect(await checkIfEmailExists('owner@example.invalid', true)).toBeNull();
+    });
+    it('rejects network failures and incomplete results in strict mode', async () => {
+        storeAuthToken('synthetic-auth');
+        vi.mocked(axios.get).mockRejectedValueOnce(new Error('Unavailable'));
+        await expect(checkIfEmailExists('owner@example.invalid', true)).rejects.toThrow('Unavailable');
+        vi.mocked(axios.get).mockResolvedValue({ data: { taxonomicExperts: [], metadata: { totalRecords: 1 } } });
+        await expect(checkIfEmailExists('owner@example.invalid', true)).rejects.toThrow('Incomplete profile lookup');
+    });
 });
