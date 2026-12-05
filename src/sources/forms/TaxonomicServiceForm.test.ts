@@ -6,7 +6,7 @@ describe('service language metadata', () => {
     it('uses the same current codes and names for submission and search', () => {
         const fields = Object.values(Form).flatMap(section => section.fields as unknown as Array<{ jsonPath: string; options?: string[]; mapping?: Record<string, string> }>);
         const language = fields.find(f => f.jsonPath.includes('availableLanguage'))!;
-        const filters = Filters.taxonomicServiceFilters.find(f => f.name === 'language')!.options;
+        const filters = Filters.taxonomicServiceFilters.find(f => f.name === 'language')!.options!;
         expect([...language.options!].sort()).toEqual(filters.map(f => f.value).sort());
         expect(language.options).toContain('tr');
         expect(language.options).toContain('sl');
