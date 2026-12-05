@@ -46,7 +46,7 @@ const Footer = () => {
                                                             Support
                                                         </a>
                                                         <span className="px-2">|</span>
-                                                        <a href="https://marketplace.cetaf.org/cordra/#urls/openapi/index.html">
+                                                        <a href="https://www.cordra.org/documentation/openapi/index.html">
                                                             API Docs
                                                         </a>
                                                         <span className="px-2">|</span>
@@ -84,7 +84,7 @@ const Footer = () => {
                                 </span>
                                 <span className="px-2">|</span>
                                 <span>
-                                    <a href="https://marketplace.cetaf.org/cordra/#urls/openapi/index.html">
+                                    <a href="https://www.cordra.org/documentation/openapi/index.html">
                                         API Docs
                                     </a>
                                 </span>

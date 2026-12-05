@@ -9,3 +9,8 @@ export function getApiRequestStatus(error: unknown): ApiStatus {
     }
     return 'request-failed';
 }
+
+/** The API answers 404 both for a missing record and for one that is not public. */
+export function isNotFoundError(error: unknown): boolean {
+    return axios.isAxiosError(error) && error.response?.status === 404;
+}
