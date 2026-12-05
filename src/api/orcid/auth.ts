@@ -219,9 +219,8 @@ export function useOrcidCallback() {
             }
 
             return null;
-        } catch (error) {
-            console.error('Failed to retrieve expert email-data:', error);
-            return null;
+        } catch {
+            throw new Error('Unable to retrieve your existing profile. Please sign in again.');
         }
     };
 
@@ -304,8 +303,7 @@ export function useOrcidCallback() {
                 throw new Error(typeof detail === 'string' ? detail : 'Failed to login with ORCID');
             }
 
-            console.error('Unexpected ORCID login error:', error);
-            throw new Error('Failed to login with ORCID');
+            throw new Error('Failed to login with ORCID. Please try again.');
         }
     }
 
