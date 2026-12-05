@@ -204,9 +204,10 @@
                     "ro",
                     "ru",
                     "sk",
+                    "sl",
                     "es",
                     "sv",
-                    "tk",
+                    "tr",
                     "uk"
                 ],
                 "mapping": {
@@ -235,8 +236,9 @@
                     "sk": "Slovak",
                     "es": "Spanish",
                     "sv": "Swedish",
-                    "tk": "Turkish",
-                    "uk": "Ukrainian"
+                    "uk": "Ukrainian",
+                    "tr": "Turkish",
+                    "sl": "Slovenian"
                 },
                 "required": true
             },
