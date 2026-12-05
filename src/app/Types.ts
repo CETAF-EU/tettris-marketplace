@@ -93,7 +93,7 @@ export type FormField = {
     const?: string,
     options?: string[],
     mapping?: {
-        [option: string]: string
+        [option: string]: string | undefined
     } | string,
     required?: boolean,
     maxChars?: number,
