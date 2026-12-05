@@ -379,37 +379,6 @@ const FormBuilder = (props: Props) => {
                     /* Check if all required fields are present */
                     let validationFlag: boolean = true;
 
-                    const ValidateArrayComponentObject = (value: Dict) => {
-                        Object.values(value).forEach(subValue => {
-                            if (isBlankSubmissionValue(subValue)) {
-                                // ! \\ DEBUG TO ACCEPT EMPTY ROR affiliation
-                                if (value.hasOwnProperty('schema:affiliation')) {
-                                    validationFlag = false;
-                                }
-                            }
-                        });
-                    };
-                    const ValidateArrayComponent = (field: Dict) => {
-                        Object.values(field).forEach(value => {
-                            if (Array.isArray(value) && isBlankSubmissionValue(value)) {
-                                validationFlag = false;
-                            } else if (value !== null && typeof (value) === 'object') {
-                                ValidateArrayComponentObject(value);
-                            } else if (isBlankSubmissionValue(value)) {
-                                validationFlag = false;
-                            }
-                        });
-                    };
-
-                    const ValidateArray = (fieldArray: Dict[]) => {
-                        if (!Array.isArray(fieldArray) || fieldArray.length === 0) { validationFlag = false; return; }
-                        fieldArray.forEach(field => {
-                            if (typeof (field) === 'object') {
-                                ValidateArrayComponent(field);
-                            }
-                        });
-                    };
-
                     Object.values(formSections).forEach(formSection => {
                         if ((formSection?.applicableToServiceTypes?.some(type => values['schema:service']?.['schema:serviceType']?.includes(type))) || !formSection.applicableToServiceTypes) {
                             formSection.fields.filter(field => field.required).forEach(field => {
@@ -420,9 +389,11 @@ const FormBuilder = (props: Props) => {
                                 }
 
                                 if (field.jsonPath.includes('index')) {
-                                    const array = jp.value(values, field.jsonPath.split("['index']").at(0) as string);
-
-                                    ValidateArray(array);
+                                    const array = jp.value(values, field.jsonPath.split("['index']")[0]);
+                                    if (!Array.isArray(array) || array.length === 0 ||
+                                        array.some((_, index) => isBlankSubmissionValue(
+                                            jp.value(values, field.jsonPath.replace('index', String(index)))
+                                        ))) validationFlag = false;
                                 } else if (isBlankSubmissionValue(jp.value(values, field.jsonPath))) {
                                     validationFlag = false;
                                 }
@@ -448,7 +419,7 @@ const FormBuilder = (props: Props) => {
                                 SetCompleted();
                             } catch (error) {
                                 const detail = axios.isAxiosError(error) ? error.response?.data?.detail : undefined;
-                                setErrorMessage(typeof detail === 'string' && detail.startsWith('CAPTCHA') ? detail : 'Something went wrong during the submission of the Taxonomic Service, please try again');
+                                setErrorMessage(typeof detail === 'string' && (detail.startsWith('CAPTCHA') || detail.startsWith('Invalid or missing submission field') || detail.startsWith('Upload your own profile picture') || detail.startsWith('Profile picture is missing') || detail.startsWith('Explicit consent')) ? detail : 'Something went wrong during the submission of the Taxonomic Service, please try again');
                             } finally {
                                 captchaHook.resetWidget();
                                 submitting.current = false;
@@ -499,7 +470,7 @@ const FormBuilder = (props: Props) => {
                                 SetCompleted();
                             } catch (error) {
                                 const detail = axios.isAxiosError(error) ? error.response?.data?.detail : undefined;
-                                setErrorMessage(typeof detail === 'string' && detail.startsWith('CAPTCHA') ? detail : 'Something went wrong during the submission of the Taxonomic Expert, please try again');
+                                setErrorMessage(typeof detail === 'string' && (detail.startsWith('CAPTCHA') || detail.startsWith('Invalid or missing submission field') || detail.startsWith('Upload your own profile picture') || detail.startsWith('Profile picture is missing') || detail.startsWith('Explicit consent')) ? detail : 'Something went wrong during the submission of the Taxonomic Expert, please try again');
                             } finally {
                                 captchaHook.resetWidget();
                                 submitting.current = false;

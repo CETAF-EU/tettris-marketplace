@@ -35,7 +35,9 @@ const ImageField = ({ field, values }: Props) => {
         // Never send the bearer token to a user-supplied host. Only this
         // application's own upload endpoint can receive authenticated previews.
         const api = new URL(import.meta.env.VITE_API_URL || '/', globalThis.location.origin);
-        const image = new URL(currentImageSrc, globalThis.location.origin);
+        let image: URL;
+        try { image = new URL(currentImageSrc, globalThis.location.origin); }
+        catch { return; }
         const expectedPath = api.pathname.replace(/\/$/, '') + '/uploads/files/';
         if (image.origin !== api.origin || !image.pathname.startsWith(expectedPath)) {
             setPreviewUrl(currentImageSrc);
