@@ -229,14 +229,14 @@
                     "lt": "Lithuanian",
                     "mt": "Maltese",
                     "pl": "Polish",
-                    "pt": "Portugese",
+                    "pt": "Portuguese",
                     "ro": "Romanian",
                     "ru": "Russian",
                     "sk": "Slovak",
                     "es": "Spanish",
                     "sv": "Swedish",
                     "tk": "Turkish",
-                    "uk": "Ukranian"
+                    "uk": "Ukrainian"
                 },
                 "required": true
             },
@@ -351,6 +351,13 @@
                 "description": "A unique identifier to identify the author; ORCID identifiers are valid",
                 "type": "orcid",
                 "required": true
+            },
+            {
+                "jsonPath": "$['schema:author']['index']['schema:name']",
+                "title": "Author name",
+                "description": "Full name of the author.",
+                "type": "string",
+                "required": false
             },
             {
                 "jsonPath": "$['schema:author']['index']['schema:affiliation']",

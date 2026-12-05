@@ -15,6 +15,7 @@ import { Dict, Filter as FilterType } from 'app/Types';
 import Filters from 'sources/searchFilters/Filters.json';
 import TaxonomicServiceFilters from 'sources/searchFilters/TaxonomicServiceFilters.json';
 import TaxonimicExpertFilters from 'sources/searchFilters/TaxonomicExpertFilters.json';
+import { canonicalExpertFilters } from './expertFilters';
 
 /* Import Icons */
 import { faMagnifyingGlass, faFilterCircleXmark } from '@fortawesome/free-solid-svg-icons';
@@ -36,13 +37,7 @@ const FiltersBar = ({ ToggleFilters }: Props) => {
 
     const FiltersType: FilterType[] = [...Filters.filters];
     const taxonomicServicefilters: FilterType[] = [...TaxonomicServiceFilters.taxonomicServiceFilters];
-    const taxonomicExpertFilters: FilterType[] = TaxonimicExpertFilters.taxonomicExpertFilters.map(filter => ({
-        ...filter,
-        options: filter.options.map(option => ({
-        ...option,
-        value: option.value ?? ''
-        }))
-    }));
+    const taxonomicExpertFilters: FilterType[] = canonicalExpertFilters(TaxonimicExpertFilters.taxonomicExpertFilters);
 
     // Check if the serviceType in searchParams has changed
     const newServiceType = searchParams.get('serviceType') ?? '';
@@ -51,6 +46,8 @@ const FiltersBar = ({ ToggleFilters }: Props) => {
         const newParams = new URLSearchParams();
         const serviceType = searchParams.get('serviceType');
         if (serviceType) newParams.set('serviceType', serviceType);
+        const query = searchParams.get('query');
+        if (query) newParams.set('query', query);
         setSearchParams(newParams);
         setCurrentServiceType(newServiceType);
     }
@@ -63,40 +60,7 @@ const FiltersBar = ({ ToggleFilters }: Props) => {
         if (!serviceType) {
         filters.push(...taxonomicServicefilters);
         } else if (serviceType === 'taxonomicExpert') {
-        let subGroup = "";
-        if (searchParams.get('taxonomicGroup')) {
-            subGroup = "sub" + (searchParams.get('taxonomicGroup') as string).charAt(0).toUpperCase() +
-            (searchParams.get('taxonomicGroup') as string).slice(1) + "Group";
-        }
-
-        let i = 0;
-        while (i < taxonomicExpertFilters.length) {
-            const filter = taxonomicExpertFilters[i];
-
-            if (filter.name == "taxonomicGroup") {
-            filters.push(filter);
-            i++;
-
-            if (searchParams.get('taxonomicGroup')) {
-                while (i < taxonomicExpertFilters.length && !taxonomicExpertFilters[i].name.includes(subGroup)) {
-                i++;
-                }
-                filters.push(taxonomicExpertFilters[i++]);
-
-                while (i < taxonomicExpertFilters.length && taxonomicExpertFilters[i].name.includes('sub')) {
-                i++;
-                }
-            } else {
-                filters.push(taxonomicExpertFilters[i++]);
-                while (i < taxonomicExpertFilters.length && taxonomicExpertFilters[i].name.includes('sub')) {
-                i++;
-                }
-            }
-            } else {
-            filters.push(filter);
-            i++;
-            }
-        }
+        filters.push(...taxonomicExpertFilters);
         hint = "John Doe";
         }
         filters.unshift(...FiltersType);
@@ -161,7 +125,7 @@ const FiltersBar = ({ ToggleFilters }: Props) => {
                             delay={{ show: 250, hide: 400 }}
                             overlay={
                                 <Tooltip id="search-tooltip">
-                                    You can use wildcards (*), fuzzy search (~), or both (e.g., <code>mat*eo~</code>)
+                                    Search by words in the public catalogue. Each word must match a searchable field.
                                 </Tooltip>
                             }
                         >

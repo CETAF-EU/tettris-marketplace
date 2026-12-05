@@ -3,18 +3,18 @@ import { describe, expect, it } from 'vitest';
 
 import Footer from 'components/general/footer/Footer';
 
-// The public copy of the API documentation that Cordra's admin UI bundles.
-const CORDRA_API_DOCS = 'https://www.cordra.org/documentation/openapi/index.html';
+// Link to the actual Marketplace API, not the private Cordra admin API.
+const API_DOCS = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '') + '/docs';
 
 describe('footer', () => {
-    it("links API Docs to Cordra's public documentation, in both layouts", () => {
+    it("links API Docs to the Marketplace API documentation, in both layouts", () => {
         render(<Footer />);
 
         const links = screen.getAllByRole('link', { name: 'API Docs' });
 
         expect(links).toHaveLength(2);
         for (const link of links) {
-            expect(link).toHaveAttribute('href', CORDRA_API_DOCS);
+            expect(link).toHaveAttribute('href', API_DOCS);
         }
     });
 

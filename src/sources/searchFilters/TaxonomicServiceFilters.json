@@ -83,7 +83,7 @@
                 },
                 {
                     "label": "Estonian",
-                    "value": "es"
+                    "value": "et"
                 },
                 {
                     "label": "Finnish",
@@ -130,7 +130,7 @@
                     "value": "pl"
                 },
                 {
-                    "label": "Portugese",
+                    "label": "Portuguese",
                     "value": "pt"
                 },
                 {
@@ -142,8 +142,12 @@
                     "value": "ru"
                 },
                 {
-                    "label": "Slovakian",
+                    "label": "Slovak",
                     "value": "sk"
+                },
+                {
+                    "label": "Slovenian",
+                    "value": "sl"
                 },
                 {
                     "label": "Spanish",
@@ -155,10 +159,10 @@
                 },
                 {
                     "label": "Turkish",
-                    "value": "tk"
+                    "value": "tr"
                 },
                 {
-                    "label": "Ukranian",
+                    "label": "Ukrainian",
                     "value": "uk"
                 }
             ]

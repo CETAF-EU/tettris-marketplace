@@ -11,6 +11,7 @@ import styles from './footer.module.scss';
 /** Component that renders the application's Footer */
 const Footer = () => {
     const currentYear = new Date().getFullYear();
+    const apiDocs = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '') + '/docs';
 
     return (
         <Container fluid>
@@ -46,7 +47,7 @@ const Footer = () => {
                                                             Support
                                                         </a>
                                                         <span className="px-2">|</span>
-                                                        <a href="https://www.cordra.org/documentation/openapi/index.html">
+                                                        <a href={apiDocs}>
                                                             API Docs
                                                         </a>
                                                         <span className="px-2">|</span>
@@ -84,7 +85,7 @@ const Footer = () => {
                                 </span>
                                 <span className="px-2">|</span>
                                 <span>
-                                    <a href="https://www.cordra.org/documentation/openapi/index.html">
+                                    <a href={apiDocs}>
                                         API Docs
                                     </a>
                                 </span>
