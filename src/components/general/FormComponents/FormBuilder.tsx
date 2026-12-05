@@ -419,7 +419,7 @@ const FormBuilder = (props: Props) => {
                                 SetCompleted();
                             } catch (error) {
                                 const detail = axios.isAxiosError(error) ? error.response?.data?.detail : undefined;
-                                setErrorMessage(typeof detail === 'string' && (detail.startsWith('CAPTCHA') || detail.startsWith('Invalid or missing submission field') || detail.startsWith('Upload your own profile picture') || detail.startsWith('Profile picture is missing') || detail.startsWith('Explicit consent')) ? detail : 'Something went wrong during the submission of the Taxonomic Service, please try again');
+                                setErrorMessage(typeof detail === 'string' && (detail.startsWith('CAPTCHA') || detail.startsWith('Invalid or missing submission field') || detail.startsWith('Upload your own profile picture') || detail.startsWith('Profile picture is missing') || detail.startsWith('Explicit consent') || detail.startsWith('An expert profile already exists') || detail.startsWith('Unable to verify your existing profile') || detail.startsWith('Cordra rejected the') || detail.startsWith('The record conflicts')) ? detail : 'Something went wrong during the submission of the Taxonomic Service, please try again');
                             } finally {
                                 captchaHook.resetWidget();
                                 submitting.current = false;
@@ -470,7 +470,7 @@ const FormBuilder = (props: Props) => {
                                 SetCompleted();
                             } catch (error) {
                                 const detail = axios.isAxiosError(error) ? error.response?.data?.detail : undefined;
-                                setErrorMessage(typeof detail === 'string' && (detail.startsWith('CAPTCHA') || detail.startsWith('Invalid or missing submission field') || detail.startsWith('Upload your own profile picture') || detail.startsWith('Profile picture is missing') || detail.startsWith('Explicit consent')) ? detail : 'Something went wrong during the submission of the Taxonomic Expert, please try again');
+                                setErrorMessage(typeof detail === 'string' && (detail.startsWith('CAPTCHA') || detail.startsWith('Invalid or missing submission field') || detail.startsWith('Upload your own profile picture') || detail.startsWith('Profile picture is missing') || detail.startsWith('Explicit consent') || detail.startsWith('An expert profile already exists') || detail.startsWith('Unable to verify your existing profile') || detail.startsWith('Cordra rejected the') || detail.startsWith('The record conflicts')) ? detail : 'Something went wrong during the submission of the Taxonomic Expert, please try again');
                             } finally {
                                 captchaHook.resetWidget();
                                 submitting.current = false;
