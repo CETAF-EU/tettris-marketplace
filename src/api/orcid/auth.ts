@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import checkIfOrcidExists from './checkIfOrcidExists';
+import { consumeOrcidAuthorization } from './orcidState';
 import { clearStoredAuthToken, extractAuthToken, storeAuthToken } from 'api/auth/session';
 import { TaxonomicExpert, Dict } from 'app/Types';
 
@@ -127,14 +128,29 @@ export function useOrcidCallback() {
 
     const urlParams = new URLSearchParams(globalThis.location.search);
     const code = urlParams.get('code');
+    const state = urlParams.get('state');
+    const providerError = urlParams.get('error');
+    const callbackStarted = useRef(false);
 
     useEffect(() => {
-        if (!code) return;
+        if ((!code && !providerError) || callbackStarted.current) return;
+        callbackStarted.current = true;
+
+        // Remove credentials from browser history before any asynchronous work.
+        const url = new URL(globalThis.location.href);
+        for (const key of ['code', 'state', 'error', 'error_description', 'error_uri']) {
+            url.searchParams.delete(key);
+        }
+        globalThis.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
 
         (async () => {
             setIsLoading(true);
             try {
-                const data = await loginWithOrcid(code);
+                const verifier = consumeOrcidAuthorization(state);
+                if (providerError || !code || !state || !verifier) {
+                    throw new Error('ORCID authorization was cancelled, expired or did not match this browser. Please sign in again.');
+                }
+                const data = await loginWithOrcid(code, state, verifier);
                 setUserData(data.userData);
                 setExistingExpert(data.existingExpert);
             } catch (err: any) {
@@ -142,13 +158,8 @@ export function useOrcidCallback() {
             } finally {
                 setIsLoading(false);
             }
-
-            // Remove 'code' param from URL
-            const url = new URL(globalThis.location.href);
-            url.searchParams.delete('code');
-            globalThis.history.replaceState({}, document.title, url.pathname + url.search);
         })();
-    }, [code]);
+    }, [code, state, providerError]);
 
     const resolveExpertId = (expert: TaxonomicExpert | null): string | null => {
         if (!expert) {
@@ -214,13 +225,13 @@ export function useOrcidCallback() {
         }
     };
 
-    async function loginWithOrcid(code: string): Promise<OrcidLoginResult> {
+    async function loginWithOrcid(code: string, state: string, verifier: string): Promise<OrcidLoginResult> {
         try {
             clearStoredAuthToken();
 
             const response = await axios.post(
                 ORCID_TOKEN_URL,
-                { code },
+                { code, state, verifier },
                 {
                     headers: MARKETPLACE_API_TOKEN
                         ? { 'x-marketplace-token': MARKETPLACE_API_TOKEN }
@@ -233,9 +244,8 @@ export function useOrcidCallback() {
             }
 
             const authToken = extractAuthToken(response.data);
-            if (authToken) {
-                storeAuthToken(authToken);
-            }
+            if (!authToken) throw new Error('ORCID session token is missing.');
+            storeAuthToken(authToken);
 
             // ORCID response has structure: { access_token, token_type, user: { id, email, is_verified, ... } }
             // The ORCID is stored in user.email as "ORCID@orcid.invalid"
@@ -267,11 +277,16 @@ export function useOrcidCallback() {
                 ...(typeof userData_obj.email === 'string' && !userData_obj.email.includes('@orcid.invalid') ? { email: userData_obj.email } : {}),
             };
             
-            const existingExpert = await checkIfOrcidExists(userData.orcid);
+            const existingExpert = await checkIfOrcidExists(userData.orcid, true);
             const expertId = resolveExpertId(existingExpert);
-            const resolvedEmail = expertId && authToken
-                ? await fetchExpertEmailData(expertId, authToken)
-                : null;
+            const ownedRecord = extractExpertRecord(existingExpert);
+            const ownedPerson = ownedRecord?.['schema:person'] as Dict | undefined;
+            const storedEmail = ownedPerson?.['schema:email'];
+            const resolvedEmail = typeof storedEmail === 'string' && storedEmail.trim()
+                ? storedEmail.trim()
+                : expertId
+                    ? await fetchExpertEmailData(expertId, authToken)
+                    : null;
 
             const userDataWithEmail: OrcidUserData = resolvedEmail
                 ? { ...userData, email: resolvedEmail }
@@ -285,7 +300,8 @@ export function useOrcidCallback() {
         } catch (error: any) {
             clearStoredAuthToken();
             if (axios.isAxiosError(error)) {
-                throw new Error(error.response?.data?.message ?? 'Failed to login with ORCID');
+                const detail = error.response?.data?.detail;
+                throw new Error(typeof detail === 'string' ? detail : 'Failed to login with ORCID');
             }
 
             console.error('Unexpected ORCID login error:', error);

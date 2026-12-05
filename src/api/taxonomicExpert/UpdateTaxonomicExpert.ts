@@ -1,5 +1,6 @@
 /* Import Dependencies */
 import axios from 'axios';
+import type { ExpertConsent } from 'components/general/FormComponents/submissionValues';
 import { format } from 'date-fns';
 import { getStoredAuthToken } from 'api/auth/session';
 
@@ -13,7 +14,7 @@ import { postImage } from 'api/image/PostImage';
  * @param updatedData The updated fields to merge into the taxonomic expert.
  * @returns The updated TaxonomicExpert or undefined.
  */
-const UpdateTaxonomicExpert = async ({ id, updatedData, captchaSolution }: { id: string; updatedData: Dict; captchaSolution: string;}): Promise<TaxonomicExpert | undefined> => {
+const UpdateTaxonomicExpert = async ({ id, updatedData, captchaSolution, consent }: { id: string; updatedData: Dict; captchaSolution: string; consent?: ExpertConsent;}): Promise<TaxonomicExpert | undefined> => {
     let updatedExpert: TaxonomicExpert | undefined;
 
     if (!id || !updatedData) return;
@@ -41,6 +42,7 @@ const UpdateTaxonomicExpert = async ({ id, updatedData, captchaSolution }: { id:
             {
                 taxonomic_expert_record: taxonomicExpertRecord,
                 captcha_solution: captchaSolution,
+                consent,
             },
             {
                 headers: {

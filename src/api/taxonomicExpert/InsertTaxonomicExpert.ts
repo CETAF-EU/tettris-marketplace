@@ -1,5 +1,6 @@
 /* Import Dependencies */
 import axios from 'axios';
+import type { ExpertConsent } from 'components/general/FormComponents/submissionValues';
 import { getStoredAuthToken } from 'api/auth/session';
 
 /* Import Types */
@@ -9,9 +10,11 @@ import { postImage } from 'api/image/PostImage';
 const InsertTaxonomicExpert = async ({
     taxonomicExpertRecord,
     captchaSolution,
+    consent,
 }: {
     taxonomicExpertRecord?: Dict;
     captchaSolution: string;
+    consent?: ExpertConsent;
 }) => {
     let taxonomicExpert: TaxonomicExpert | undefined;
 
@@ -34,6 +37,7 @@ const InsertTaxonomicExpert = async ({
                 {
                     taxonomic_expert_record: taxonomicExpertRecord,
                     captcha_solution: captchaSolution,
+                    consent,
                 },
                 {
                     headers: {

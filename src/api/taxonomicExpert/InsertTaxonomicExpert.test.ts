@@ -1,4 +1,5 @@
 import axios from 'axios';
+const consent = { version: 'expert-consent-v1' as const, accepted: true as const, timestamp: '2026-12-05T10:00:00Z' };
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { storeAuthToken } from '../auth/session';
@@ -21,17 +22,17 @@ describe('expert registration client baseline', () => {
       data: { taxonomic_expert: { taxonomicExpert: record } },
     });
 
-    await InsertTaxonomicExpert({ taxonomicExpertRecord: record, captchaSolution: 'test-solution' });
+    await InsertTaxonomicExpert({ taxonomicExpertRecord: record, captchaSolution: 'test-solution', consent });
 
     expect(axios.post).toHaveBeenCalledOnce();
     const [endpoint, body, options] = vi.mocked(axios.post).mock.calls[0];
     expect(endpoint).toContain('/cordra/experts');
-    expect(body).toEqual({ taxonomic_expert_record: record, captcha_solution: 'test-solution' });
+    expect(body).toEqual({ taxonomic_expert_record: record, captcha_solution: 'test-solution', consent });
     expect(options?.headers?.Authorization).toBe('Bearer synthetic-local-token');
   });
 
   it('does not make an API request when no expert record is provided', async () => {
-    const result = await InsertTaxonomicExpert({ captchaSolution: 'test-solution' });
+    const result = await InsertTaxonomicExpert({ captchaSolution: 'test-solution', consent });
     expect(result).toBeUndefined();
     expect(axios.post).not.toHaveBeenCalled();
   });

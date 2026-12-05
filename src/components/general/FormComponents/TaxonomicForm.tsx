@@ -13,6 +13,8 @@ import FormBuilder from 'components/general/FormComponents/FormBuilder';
 import ServiceEmailLogin from 'components/general/FormComponents/ServiceEmailLogin';
 import { Color, getColor } from '../ColorPage';
 import { useOrcidCallback } from 'api/orcid/auth';
+import { beginOrcidAuthorization } from 'api/orcid/orcidState';
+import { clearStoredAuthToken } from 'api/auth/session';
 import checkIfEmailExists from 'api/email/checkIfEmailExists';
 import requestUserToken from 'api/email/UserToken';
 import { codeFailure, type CodeFailure } from 'api/email/codeFeedback';
@@ -32,6 +34,7 @@ import {
 const EMAIL_JSON_PATH = "$['schema:person']['schema:email']";
 const NAME_JSON_PATH = "$['schema:person']['schema:name']";
 const ORCID_JSON_PATH = "$['schema:person']['schema:orcid']";
+const NO_ORCID_JSON_PATH = "$['schema:person']['schema:noOrcid']";
 
 const getExpertDraftValues = (expert: TaxonomicExpert | null): Dict => {
     if (!expert) {
@@ -180,9 +183,13 @@ const TaxonomicForm = () => {
         });
     }, [isOrcidCallbackLoading, orcidCallbackExpert, userData]);
 
-    const redirectToOrcidAuth = () => {
-        const orcidAuthUrl = `https://orcid.org/oauth/authorize?client_id=${import.meta.env.VITE_ORCID_CLIENT_ID}&response_type=code&scope=/authenticate&redirect_uri=${import.meta.env.VITE_ORCID_REDIRECT_URI}`;
-        globalThis.location.href = orcidAuthUrl;
+    const redirectToOrcidAuth = async () => {
+        setLoginError('');
+        try {
+            globalThis.location.href = await beginOrcidAuthorization();
+        } catch {
+            setLoginError('Unable to start ORCID login. Please try again or sign in by email.');
+        }
     };
 
     const handleGoBackToExpertSearch = () => {
@@ -193,6 +200,7 @@ const TaxonomicForm = () => {
     const handleClearOrcidSession = () => {
         retry.reset();
         clearRegistrationSession();
+        clearStoredAuthToken();
         setIsSessionSyncEnabled(true);
         setCompleted(false);
         setIsLoggedIn(false);
@@ -246,30 +254,35 @@ const TaxonomicForm = () => {
 
         if (loginMethod === 'email' && email) {
             lockedValues[EMAIL_JSON_PATH] = email;
+            // An email login does not prove control of an ORCID. Existing
+            // profile identifiers remain immutable; new users sign in with ORCID.
+            const person = getExpertDraftValues(expertExists)['schema:person'];
+            const storedOrcid = person?.['schema:orcid'] ?? person?.orcid;
+            lockedValues[ORCID_JSON_PATH] = typeof storedOrcid === 'string' ? storedOrcid : '';
+            lockedValues[NO_ORCID_JSON_PATH] = !storedOrcid;
         }
 
         if (loginMethod === 'orcid') {
             if (orcidUserData?.orcid) {
                 lockedValues[ORCID_JSON_PATH] = orcidUserData.orcid;
+                lockedValues[NO_ORCID_JSON_PATH] = false;
             }
             if (orcidUserData?.email) {
                 lockedValues[EMAIL_JSON_PATH] = orcidUserData.email;
             }
-            if (orcidUserData?.name) {
+            if (orcidUserData?.name && !expertExists) {
                 lockedValues[NAME_JSON_PATH] = orcidUserData.name;
             }
         }
 
         return lockedValues;
-    }, [email, loginMethod, orcidUserData]);
+    }, [email, loginMethod, orcidUserData, expertExists]);
 
     const currentOrcidEmail = orcidUserData?.email ?? email;
     const hasVerifiedOrcidEmail = typeof currentOrcidEmail === 'string' && currentOrcidEmail.trim() !== '';
-    const hasExistingOrcidProfile = expertExists !== null;
     const requiresOrcidEmailVerification = isExpertForm
         && isLoggedIn
         && loginMethod === 'orcid'
-        && !hasExistingOrcidProfile
         && !hasVerifiedOrcidEmail;
 
     const handleOrcidEmailVerificationSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -335,12 +348,8 @@ const TaxonomicForm = () => {
             return;
         }
 
-        const existingEmailExpert = await checkIfEmailExists(emailValue);
-        if (existingEmailExpert) {
-            setLoginError('This email is already registered in the Marketplace. Please use another email.');
-            return;
-        }
-
+        // Ownership and any duplicate profile must be checked after the email
+        // code has been verified, never via an unverified lookup.
         const tokenRequestSucceeded = await requestUserToken(emailValue);
         if (!tokenRequestSucceeded.ok) {
             showCodeFailure(tokenRequestSucceeded);
@@ -755,7 +764,7 @@ const OrcidEmailVerificationCard = ({
                         <Col>
                             <h2 className="fs-4">Add and verify your email</h2>
                             <p className="mt-2">
-                                Your ORCID account does not provide an email. Please add an email, verify ownership with a login code, and then continue to the form.
+                                ORCID verifies your identifier, not ownership of your contact email. Please verify your email with a login code to continue.
                             </p>
                             <form onSubmit={onSubmit}>
                                 <div className="mb-3">
