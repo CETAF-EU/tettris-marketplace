@@ -29,9 +29,9 @@ npm install
 3. **Set the env variables**:
 
 ```bash
-touch .env
+cp .env.example .env
 ```
-Contact the CETAF Developers to retrieve the variables
+Fill in the values `.env.example` leaves empty. They must match the API's settings; contact the CETAF Developers for them. Every value ends up in the public site, so never put a secret in it.
 
 4. **Run the Development Server**:
 

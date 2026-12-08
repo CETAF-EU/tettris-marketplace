@@ -38,8 +38,13 @@ for var in \
   replace_placeholder "$var"
 done
 
-if grep -R --include='*.js' --include='*.html' --include='*.css' -q '__VITE_' /app/build; then
-  echo "ERROR: Unresolved VITE placeholders found in built assets." >&2
+# The same files as the loop above, picked by find: the image's BusyBox grep has
+# no --include. find itself failing stops the container (set -e).
+unresolved="$(find /app/build -type f \( -name '*.js' -o -name '*.html' -o -name '*.css' \) \
+  -exec grep -q '__VITE_' {} \; -print)"
+if [ -n "$unresolved" ]; then
+  echo "ERROR: Unresolved VITE placeholders found in built assets:" >&2
+  printf '%s\n' "$unresolved" >&2
   exit 1
 fi
 
