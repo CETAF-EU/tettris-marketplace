@@ -23,6 +23,14 @@ const runtimeBase = () => {
 const placeholderNames = () =>
     [...read('dockerfile').matchAll(/\b(VITE_[A-Z0-9_]+)=__\1__/g)].map((match) => match[1]);
 
+it('provides an optional runtime placeholder for the captcha switch', () => {
+    expect(placeholderNames()).toContain('VITE_FRIENDLY_CAPTCHA_ENABLED');
+    const entrypoint = read('docker-entrypoint.sh');
+    const replacementLoop = entrypoint.match(/^for var in([\s\S]*?); do$/m)?.[1];
+    expect(replacementLoop).toMatch(/\bVITE_FRIENDLY_CAPTCHA_ENABLED\b/);
+    expect(entrypoint).not.toMatch(/^required_vars=.*\bVITE_FRIENDLY_CAPTCHA_ENABLED\b/m);
+});
+
 // The required values; the others are left unset, so they become empty.
 const ENV: Record<string, string> = {
     VITE_API_URL: '/api',
@@ -39,7 +47,7 @@ const BUILT_FILES = ['index.html', 'assets/index.js', 'assets/index.css'];
 
 // A built site of the given files, then the entrypoint, with a stand-in for
 // serve that prints its arguments and the files it would serve.
-const start = (files: Record<string, string>) => {
+const start = (files: Record<string, string>, extraEnv: Record<string, string> = {}) => {
     const script = [
         'set -eu',
         "cat > /entrypoint.sh <<'ENTRYPOINT'",
@@ -56,7 +64,7 @@ const start = (files: Record<string, string>) => {
         'cd /app',
         'PATH="/stub:$PATH" exec sh /entrypoint.sh',
     ].join('\n');
-    const env = Object.entries(ENV).flatMap(([name, value]) => ['-e', `${name}=${value}`]);
+    const env = Object.entries({ ...ENV, ...extraEnv }).flatMap(([name, value]) => ['-e', `${name}=${value}`]);
     return docker(['run', '--rm', '-i', ...env, runtimeBase(), 'sh', '-s'], script);
 };
 
@@ -83,6 +91,17 @@ describe.skipIf(!dockerRunning && process.env.CI !== 'true')('docker-entrypoint.
         expect(result.stdout).toContain('serve -s build -l 3000');
         const served = result.stdout.split('\n').find((line) => line.startsWith('['));
         expect(JSON.parse(served ?? 'null')).toEqual(placeholderNames().map((name) => ENV[name] ?? ''));
+    }, 60_000);
+
+    it('passes the configured captcha switch through to the served JavaScript', () => {
+        const result = start({
+            'index.html': 'html',
+            'assets/index.js': '["__VITE_FRIENDLY_CAPTCHA_ENABLED__"]',
+            'assets/index.css': 'css',
+        }, { VITE_FRIENDLY_CAPTCHA_ENABLED: 'false' });
+
+        expect(result.status, result.stderr).toBe(0);
+        expect(result.stdout).toContain('["false"]');
     }, 60_000);
 
     it.each(BUILT_FILES)('stops when a placeholder is left in %s', (leftIn) => {

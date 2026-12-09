@@ -14,7 +14,7 @@ import { postImage } from 'api/image/PostImage';
  * @param updatedData The updated fields to merge into the taxonomic expert.
  * @returns The updated TaxonomicExpert or undefined.
  */
-const UpdateTaxonomicExpert = async ({ id, updatedData, captchaSolution, consent }: { id: string; updatedData: Dict; captchaSolution: string; consent?: ExpertConsent;}): Promise<TaxonomicExpert | undefined> => {
+const UpdateTaxonomicExpert = async ({ id, updatedData, captchaSolution, consent }: { id: string; updatedData: Dict; captchaSolution: string | null; consent?: ExpertConsent;}): Promise<TaxonomicExpert | undefined> => {
     let updatedExpert: TaxonomicExpert | undefined;
 
     if (!id || !updatedData) return;

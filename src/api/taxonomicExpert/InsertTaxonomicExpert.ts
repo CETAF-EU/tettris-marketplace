@@ -13,7 +13,7 @@ const InsertTaxonomicExpert = async ({
     consent,
 }: {
     taxonomicExpertRecord?: Dict;
-    captchaSolution: string;
+    captchaSolution: string | null;
     consent?: ExpertConsent;
 }) => {
     let taxonomicExpert: TaxonomicExpert | undefined;

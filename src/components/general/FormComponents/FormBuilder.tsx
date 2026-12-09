@@ -97,6 +97,7 @@ const FormBuilder = (props: Props) => {
         return null;
     }, [TaxonomicExpert]);
     /* Hooks */
+    const captchaEnabled = import.meta.env.VITE_FRIENDLY_CAPTCHA_ENABLED?.trim().toLowerCase() !== 'false';
     const captchaHook = useCaptchaHook({
         siteKey: import.meta.env.VITE_FRIENDLY_CAPTCHA_SITEKEY,
         endpoint: "GLOBAL1",
@@ -401,8 +402,8 @@ const FormBuilder = (props: Props) => {
                         }
                     });
 
-                    const captchaSolution = captchaHook.captchaStatus.solution;
-                    if (validationFlag && captchaSolution) {
+                    const captchaSolution = captchaEnabled ? captchaHook.captchaStatus.solution : null;
+                    if (validationFlag && (!captchaEnabled || captchaSolution)) {
                         submitting.current = true;
                         /* Start loading indication */
                         setLoading(true);
@@ -421,7 +422,7 @@ const FormBuilder = (props: Props) => {
                                 const detail = axios.isAxiosError(error) ? error.response?.data?.detail : undefined;
                                 setErrorMessage(typeof detail === 'string' && (detail.startsWith('CAPTCHA') || detail.startsWith('Invalid or missing submission field') || detail.startsWith('Upload your own profile picture') || detail.startsWith('Profile picture is missing') || detail.startsWith('Explicit consent') || detail.startsWith('An expert profile already exists') || detail.startsWith('Unable to verify your existing profile') || detail.startsWith('Cordra rejected the') || detail.startsWith('The record conflicts')) ? detail : 'Something went wrong during the submission of the Taxonomic Service, please try again');
                             } finally {
-                                captchaHook.resetWidget();
+                                if (captchaEnabled) captchaHook.resetWidget();
                                 submitting.current = false;
                                 setLoading(false);
                             };
@@ -472,7 +473,7 @@ const FormBuilder = (props: Props) => {
                                 const detail = axios.isAxiosError(error) ? error.response?.data?.detail : undefined;
                                 setErrorMessage(typeof detail === 'string' && (detail.startsWith('CAPTCHA') || detail.startsWith('Invalid or missing submission field') || detail.startsWith('Upload your own profile picture') || detail.startsWith('Profile picture is missing') || detail.startsWith('Explicit consent') || detail.startsWith('An expert profile already exists') || detail.startsWith('Unable to verify your existing profile') || detail.startsWith('Cordra rejected the') || detail.startsWith('The record conflicts')) ? detail : 'Something went wrong during the submission of the Taxonomic Expert, please try again');
                             } finally {
-                                captchaHook.resetWidget();
+                                if (captchaEnabled) captchaHook.resetWidget();
                                 submitting.current = false;
                                 setLoading(false);
                             };
@@ -520,11 +521,13 @@ const FormBuilder = (props: Props) => {
                                 }
                             </div>
                         ))}
-                        <Row className="mt-3">
-                            <Col>
-                                {captchaHook.CaptchaWidget({ className: 'min-w-full pl-2 pb-1 mt-6 bg-cyan-800 rounded' })}
-                            </Col>
-                        </Row>
+                        {captchaEnabled && (
+                            <Row className="mt-3">
+                                <Col>
+                                    {captchaHook.CaptchaWidget({ className: 'min-w-full pl-2 pb-1 mt-6 bg-cyan-800 rounded' })}
+                                </Col>
+                            </Row>
+                        )}
                         {errorMessage &&
                             <Row className="mt-3">
                                 <Col>
@@ -591,7 +594,7 @@ const FormBuilder = (props: Props) => {
                                     <Col lg="auto">
                                         <Button type="submit"
                                             variant={color}
-                                            disabled={loading || !captchaHook.captchaStatus.solution}
+                                            disabled={loading || (captchaEnabled && !captchaHook.captchaStatus.solution)}
                                         >
                                             <p>
                                                 Submit
