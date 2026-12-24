@@ -21,6 +21,7 @@ const MAX_SIZE = 2 * 1024 * 1024; // 2 MB
 
 const ImageField = ({ field, values }: Props) => {
     const { setFieldValue } = useFormikContext();
+    const [collectionEnabled, setCollectionEnabled] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [formikField] = useField(field.jsonPath.replace('$', ''));
 
@@ -28,6 +29,15 @@ const ImageField = ({ field, values }: Props) => {
     const isRequiredAndEmpty = field.required && (!fieldValue || typeof fieldValue !== 'string');
     const currentImageSrc = typeof fieldValue === 'string' && fieldValue.trim() !== '' ? fieldValue : null;
 
+    useEffect(() => {
+        const controller = new AbortController();
+        axios.get(import.meta.env.VITE_API_URL + '/privacy/features', {
+            signal: controller.signal,
+            headers: { 'x-marketplace-token': import.meta.env.VITE_MARKETPLACE_API_TOKEN },
+        }).then(response => { if (!controller.signal.aborted) setCollectionEnabled(response.data.profile_photo_collection === true); })
+        .catch(() => { /* Keep new collection disabled on failure. */ });
+        return () => controller.abort();
+    }, []);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     useEffect(() => {
         setPreviewUrl(null);
@@ -99,7 +109,7 @@ const ImageField = ({ field, values }: Props) => {
                         src={previewUrl}
                         alt="Current profile"
                         style={{ maxWidth: '12rem', maxHeight: '12rem', objectFit: 'contain' }}
-                    /> : <p className="fs-5">Profile picture saved. Preview is unavailable; you can remove or replace it.</p>}
+                    /> : <p className="fs-5">Profile picture saved. Preview is unavailable; you can remove it.</p>}
                     <div className="mt-2">
                         <button
                             type="button"
@@ -112,13 +122,13 @@ const ImageField = ({ field, values }: Props) => {
                     </div>
                 </div>
             )}
-            <input
+            {collectionEnabled ? <input
                 name={formikField.name}
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
                 className={`${formFieldClass} w-100 mt-1 py-1 px-2 br-corner`}
                 onChange={handleFileChange}
-            />
+            /> : <p className="mt-2 text-muted">New profile photo collection is paused during the prototype. You can remove an existing photo.</p>}
 
             {(isRequiredAndEmpty || error) && (
                 <Col className="d-flex align-items-center">

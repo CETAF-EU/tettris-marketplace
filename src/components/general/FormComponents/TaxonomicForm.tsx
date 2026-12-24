@@ -10,6 +10,8 @@ import Header from 'components/general/header/Header';
 import Footer from 'components/general/footer/Footer';
 import { BreadCrumbs } from 'components/general/CustomComponents';
 import FormBuilder from 'components/general/FormComponents/FormBuilder';
+import PrivacyControls from 'components/taxonomicExpert/components/PrivacyControls';
+import PrivateEvidence from 'components/taxonomicExpert/components/PrivateEvidence';
 import ServiceEmailLogin from 'components/general/FormComponents/ServiceEmailLogin';
 import { Color, getColor } from '../ColorPage';
 import { useOrcidCallback } from 'api/orcid/auth';
@@ -59,6 +61,7 @@ const getExpertDraftValues = (expert: TaxonomicExpert | null): Dict => {
 };
 
 const TaxonomicForm = () => {
+    const [erasureRequested, setErasureRequested] = useState(false);
     const [completed, setCompleted] = useState<boolean>(false);
     const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
     const [serviceEmailVerified, setServiceEmailVerified] = useState<boolean>(false);
@@ -207,6 +210,7 @@ const TaxonomicForm = () => {
         setMoreLogin(false);
         setEmail('');
         setExpertExists(null);
+        setErasureRequested(false);
         setLoginError('');
         setLoginInfo('');
         setPendingEmail('');
@@ -712,7 +716,13 @@ const TaxonomicForm = () => {
                                                 }}
                                             />
                                         )}
-                                        {!completed && !requiresOrcidEmailVerification && (
+                                        {isExpertForm && !completed && !requiresOrcidEmailVerification && expertExists?.taxonomicExpert?.['@id'] &&
+                                            <>
+                                                <PrivacyControls id={expertExists.taxonomicExpert['@id']} onErasureRequested={setErasureRequested} />
+                                                <PrivateEvidence expertId={expertExists.taxonomicExpert['@id']} erasurePending={erasureRequested} />
+                                            </>}
+                                        {!completed && isServiceForm && <div className="alert alert-info mt-3">If you name other people as authors or maintainers, inform them that the details are submitted for public listing. CETAF will review confirmation before publication.</div>}
+                                        {!completed && !requiresOrcidEmailVerification && !erasureRequested && (
                                             <Row>
                                                 <Col>
                                                     <FormBuilder

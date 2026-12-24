@@ -137,12 +137,11 @@ const usePaginator = ({ Initiate, Method, Handler, ErrorHandler, pageSize, resul
     const [errorMessage, setErrorMessage] = useState<string | undefined>();
 
     /* Get search filters from search params */
-    const searchFilters = [...searchParams.entries()].reduce((filtersObject, [key, value]) => {
-        return {
-            ...filtersObject,
-            [key]: value
-        }
-    }, {});
+    const searchFilters: Record<string, string | string[]> = {};
+    for (const key of new Set(searchParams.keys())) {
+        const values = searchParams.getAll(key);
+        searchFilters[key] = values.length > 1 ? values : values[0];
+    }
     const [searchFiltersSave, setSearchFiltersSave] = useState<Dict>(
         searchFilters
     );

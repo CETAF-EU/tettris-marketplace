@@ -10,12 +10,12 @@ const GetTaxonomicServices = async ({
 }: {
     pageNumber: number;
     pageSize: number;
-    searchFilters: { [searchFilter: string]: string };
+    searchFilters: { [searchFilter: string]: string | string[] };
 }) => {
-    const filters: Record<string, string> = {};
+    const filters: Record<string, string | string[]> = {};
     for (const key of ["query","language","topicDiscipline","taxonomicRange","serviceType"]) {
         const value = searchFilters?.[key];
-        if (value) filters[key] = value;
+        if (value && (key !== 'query' || typeof value === 'string')) filters[key] = value;
     }
     // The generic catalogue selector is not a Cordra service type.
     if (filters.serviceType === 'taxonomicService') delete filters.serviceType;
@@ -27,6 +27,7 @@ const GetTaxonomicServices = async ({
             pageSize,
             ...filters,
         },
+        paramsSerializer: { indexes: null },
         headers: {
             'x-marketplace-token': import.meta.env.VITE_MARKETPLACE_API_TOKEN,
         },

@@ -27,7 +27,7 @@ const TaxonomicBlock = (props: Props) => {
     const subDiscipline = (taxon?.['schema:additionalType'] as string[] | undefined)?.join(', ') ?? "N/A";
     const taxonomicScope = (taxon?.['schema:about'] as string | undefined) ?? "N/A";
     const geographicRegion = (taxon?.['schema:spatialCoverage'] as string[] | undefined) ?? [];
-    const methodologies = (taxon?.['schema:measurementTechnique'] as string[] | undefined)?.join(', ') ?? "N/A";
+    const methodologies = (taxon?.['schema:measurementTechnique'] as string[] | undefined)?.map(value => value.charAt(0).toUpperCase() + value.slice(1)).join(', ') ?? "N/A";
     const appliedResearch = (taxon?.['schema:ResearchProject'] as string[] | undefined)?.join(', ') ?? "N/A";
     const stratigraphicAge = (taxon?.['schema:temporalCoverage'] as string | undefined) ?? "N/A";
 

@@ -502,7 +502,7 @@
             {
                 "jsonPath": "$['schema:person']['schema:affiliation']",
                 "title": "Affiliated Organisation",
-                "description": "The affiliated organisation",
+                "description": "Select your affiliated organisation or choose No affiliation if you are an independent expert.",
                 "type": "ror",
                 "required": true
             },
@@ -667,6 +667,15 @@
                     "faunistics",
                     "other"
                 ],
+                "mapping": {
+                    "Morphological": "Morphological",
+                    "Molecular/genomica": "Molecular/genomica",
+                    "bioacoustic": "Bioacoustic",
+                    "Integrative": "Integrative",
+                    "cladistics": "Cladistics",
+                    "faunistics": "Faunistics",
+                    "other": "Other"
+                },
                 "required": true
             },
             {

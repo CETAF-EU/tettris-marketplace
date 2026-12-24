@@ -1,4 +1,5 @@
 import classNames from "classnames";
+import Select from "react-select";
 import { useSearchParams } from "react-router-dom";
 
 /* Import Types */
@@ -14,7 +15,7 @@ import { getColor } from "components/general/ColorPage";
 /* Props Type */
 type Props = {
 	filter: FilterType;
-	currentValue?: string | number | boolean | Date;
+	currentValue?: string | string[] | number | boolean | Date;
 	hasDefault?: boolean;
 	SetFilterValue: Function;
 	SubmitForm: Function;
@@ -34,6 +35,20 @@ const Filter = ({ filter, currentValue, hasDefault, SetFilterValue, SubmitForm }
 	switch (filter.type) {
 		case "select": {
 			if (!filter.options) return <></>;
+            if (filter.name !== "serviceType") {
+                const values = Array.isArray(currentValue) ? currentValue : typeof currentValue === 'string' && currentValue ? [currentValue] : [];
+                const options = filter.options.map(option => ({ label: MakeReadableString(option.label), value: String(option.value) }));
+                return <>
+                    <p className={`${serviceTypeClass} fs-5 fw-lightBold`}>{MakeReadableString(filter.name)}</p>
+                    <Select isMulti isClearable closeMenuOnSelect={false}
+                        aria-label={MakeReadableString(filter.name)}
+                        options={options}
+                        value={values.map(value => options.find(option => option.value === value) ?? { label: value, value })}
+                        onChange={items => SetFilterValue(items.map(item => item.value))}
+                        placeholder={MakeReadableString(filter.name)}
+                    />
+                </>;
+            }
 			const selectedOption: DropdownItem | undefined = filter.options.find((option) => option.value === currentValue);
 			const searchInputRef = (filter as any).searchInputRef ?? undefined;
 

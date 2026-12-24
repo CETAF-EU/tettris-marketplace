@@ -95,12 +95,14 @@ describe('Friendly Captcha in submission forms', () => {
 
     it.each(['create', 'update'] as const)('uploads the expert picture before %s with the switch off', async (kind) => {
         vi.stubEnv('VITE_FRIENDLY_CAPTCHA_ENABLED', 'false');
+        vi.spyOn(axios, 'get').mockResolvedValue({ data: { profile_photo_collection: true } });
         const post = vi.spyOn(axios, 'post')
             .mockResolvedValueOnce({ data: { url: imageUrl } })
             .mockResolvedValueOnce({ data: { taxonomic_expert: savedExpert } });
         const put = vi.spyOn(axios, 'put').mockResolvedValue({ data: { taxonomicExpert: savedExpert } });
         const { container, complete, submit } = renderForm(kind);
 
+        await waitFor(() => expect(container.querySelector('input[type="file"]')).toBeInTheDocument());
         const picture = new File(['synthetic'], 'profile.png', { type: 'image/png' });
         fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [picture] } });
         await screen.findByRole('img', { name: 'Current profile' });
