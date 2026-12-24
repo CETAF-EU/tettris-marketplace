@@ -83,9 +83,10 @@ const TopBar = () => {
                 <Col xs
                     className="d-block d-lg-none"
                 >
+                    <div className={`${styles.mobileFilterActions} mt-3`}>
                     <Button type="button"
                         variant={variant}
-                        className="fs-5 mt-3"
+                        className="fs-5"
                         OnClick={() => setFiltersToggle(!filtersToggle)}
                     >
                         <>
@@ -93,19 +94,20 @@ const TopBar = () => {
                             <FontAwesomeIcon icon={faFilter} />
                         </>
                     </Button>
-                    <Button type="button"
-                        variant="primary"
-                        className="bgc-error fs-5 ms-2 mt-3"
-                        OnClick={handleClearFilters}
-                    >
-                        <FontAwesomeIcon icon={faFilterCircleXmark} />
-                    </Button>
+                    <button type="button" className="bgc-error tc-white fs-5 b-none br-round" aria-label="Reset filters" onClick={handleClearFilters}>
+                        <FontAwesomeIcon icon={faFilterCircleXmark} aria-hidden="true" />
+                    </button>
+                    </div>
 
                     {/* Absolute position filters bar */}
                     <div ref={filtersRef}
-                        className={`${filtersClass} position-absolute z-1 bgc-grey-light mt-3 px-3 py-3`}
+                        className={`${filtersClass} bgc-grey-light px-3 py-3`}
                     >
-                        <FiltersBar ToggleFilters={() => setFiltersToggle(!filtersToggle)} />
+                        <div className="d-flex align-items-center justify-content-between mb-3">
+                            <strong>Catalogue filters</strong>
+                            <button type="button" className="btn-close" aria-label="Close filters" onClick={() => setFiltersToggle(false)} />
+                        </div>
+                        <FiltersBar ToggleFilters={() => setFiltersToggle(false)} />
                     </div>
                 </Col>
                 <Col xs="auto" lg="auto"

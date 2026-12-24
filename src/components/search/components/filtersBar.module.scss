@@ -1,0 +1,93 @@
+.grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    align-items: end;
+    width: 100%;
+}
+
+.field {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.label {
+    color: #333;
+    font-size: .8rem;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0;
+}
+
+.input {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    background: white;
+    border: 1px solid #9a9a9a;
+    border-radius: 2px;
+    padding: 0 10px;
+    color: #333;
+    font-size: .875rem;
+
+    &:focus-visible {
+        outline: 2px solid #555;
+        outline-offset: -1px;
+    }
+}
+
+.queryInput {
+    position: relative;
+    svg {
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #666;
+        pointer-events: none;
+    }
+    input { padding-left: 32px; }
+}
+
+.actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+}
+
+.searchButton, .resetButton {
+    height: 40px;
+    border: 0;
+    border-radius: 2px;
+    font-size: .875rem;
+    font-weight: 700;
+    white-space: nowrap;
+    &:focus-visible { outline: 2px solid #333; outline-offset: 2px; }
+    &:hover { filter: brightness(.92); }
+}
+.searchButton { flex: 1; padding: 0 18px; }
+.resetButton { flex: 0 0 40px; }
+
+.optionRow { display: flex; gap: 8px; align-items: center; }
+.checkmark {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 16px; height: 16px; flex: 0 0 16px;
+    border: 1px solid #777; border-radius: 2px; color: #275568;
+}
+
+@media (min-width: 992px) {
+    .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .grid[data-filter-count="1"] { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; }
+}
+@media (min-width: 1200px) {
+    .grid[data-filter-count="4"] { grid-template-columns: minmax(160px, 1.4fr) minmax(160px, 1fr) repeat(3, minmax(105px, 1fr)) auto; }
+}
+@media (min-width: 1500px) {
+    .grid[data-filter-count="6"] { grid-template-columns: minmax(175px, 1.35fr) minmax(195px, 1.25fr) repeat(5, minmax(112px, 1fr)) auto; }
+}

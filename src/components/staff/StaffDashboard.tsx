@@ -41,6 +41,14 @@ export default function StaffDashboard() {
     const [session, setSession] = useState<Session | null>(null);
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [setupEmail, setSetupEmail] = useState<string | null>(null);
+    const [setupCodeSent, setSetupCodeSent] = useState(false);
+    const [setupCode, setSetupCode] = useState('');
+    const [setupPassword, setSetupPassword] = useState('');
+    const [setupConfirmPassword, setSetupConfirmPassword] = useState('');
+    const [setupBusy, setSetupBusy] = useState(false);
+    const [setupError, setSetupError] = useState('');
+    const [setupMessage, setSetupMessage] = useState('');
     const [kind, setKind] = useState<Kind>(() => new URLSearchParams(window.location.search).get('kind') === 'service' ? 'service' : 'expert');
     const [status, setStatus] = useState<Status>('proposed');
     const [page, setPage] = useState(1);
@@ -104,6 +112,47 @@ export default function StaffDashboard() {
         void load(controller.signal);
         return () => controller.abort();
     }, [load]);
+
+    useEffect(() => {
+        if (session) return;
+        const controller = new AbortController();
+        axios.get(api + '/setup', { headers: requestHeaders(), signal: controller.signal })
+            .then(response => {
+                if (!controller.signal.aborted) setSetupEmail(response.data.available ? response.data.email : null);
+            }).catch(() => { /* An unavailable setup endpoint must not unlock an account. */ });
+        return () => controller.abort();
+    }, [session]);
+
+    async function requestSetupCode() {
+        setSetupBusy(true); setSetupError(''); setSetupMessage('');
+        try {
+            await axios.post(api + '/setup/request-code', {}, { headers: requestHeaders() });
+            setSetupCodeSent(true); setSetupMessage('A one-time setup code was sent. Check the mailbox.');
+        } catch (err) {
+            setSetupError(errorMessage(err));
+            if (axios.isAxiosError(err) && err.response?.status === 409) setSetupEmail(null);
+        } finally { setSetupBusy(false); }
+    }
+
+    async function completeSetup(event: FormEvent) {
+        event.preventDefault();
+        if (setupPassword !== setupConfirmPassword) {
+            setSetupError('The passwords do not match.');
+            return;
+        }
+        setSetupBusy(true); setSetupError(''); setSetupMessage('');
+        try {
+            await axios.post(api + '/setup/complete', { code: setupCode, password: setupPassword }, { headers: requestHeaders() });
+            setEmail(setupEmail ?? '');
+            setSetupEmail(null); setSetupCodeSent(false);
+            setMessage('Administrator account created. Sign in with your new password.');
+        } catch (err) {
+            setSetupError(errorMessage(err));
+            if (axios.isAxiosError(err) && err.response?.status === 409) setSetupEmail(null);
+        } finally {
+            setSetupCode(''); setSetupPassword(''); setSetupConfirmPassword(''); setSetupBusy(false);
+        }
+    }
 
     async function signIn(event: FormEvent) {
         event.preventDefault(); setBusy(true); setError('');
@@ -190,6 +239,21 @@ export default function StaffDashboard() {
                     <Button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>
                 </Form>
                 <p className="text-muted small mt-3 mb-0">For authorized CETAF staff only. Contact your administrator for account access.</p>
+                {setupEmail && <div className="border-top mt-4 pt-3">
+                    <h2 className="fs-5">Set up the first administrator</h2>
+                    <p className="small">The initial account is <strong>{setupEmail}</strong>. Verify access to this mailbox and choose a new password. There is no default password.</p>
+                    {setupError && <Alert variant="danger" role="alert">{setupError}</Alert>}
+                    {setupMessage && <Alert variant="success">{setupMessage}</Alert>}
+                    <Button type="button" variant="outline-primary" disabled={setupBusy} onClick={() => void requestSetupCode()}>
+                        {setupCodeSent ? 'Resend setup code' : 'Send setup code'}
+                    </Button>
+                    {setupCodeSent && <Form onSubmit={completeSetup} className="mt-3">
+                        <Form.Group controlId="staffSetupCode" className="mb-3"><Form.Label>Six-digit setup code</Form.Label><Form.Control type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={setupCode} onChange={event => setSetupCode(event.target.value)} /></Form.Group>
+                        <Form.Group controlId="staffSetupPassword" className="mb-3"><Form.Label>New administrator password</Form.Label><Form.Control type="password" autoComplete="new-password" minLength={12} maxLength={128} required value={setupPassword} onChange={event => setSetupPassword(event.target.value)} /></Form.Group>
+                        <Form.Group controlId="staffSetupConfirmPassword" className="mb-3"><Form.Label>Confirm password</Form.Label><Form.Control type="password" autoComplete="new-password" minLength={12} maxLength={128} required value={setupConfirmPassword} onChange={event => setSetupConfirmPassword(event.target.value)} /></Form.Group>
+                        <Button type="submit" disabled={setupBusy}>Create administrator account</Button>
+                    </Form>}
+                </div>}
             </Card> : <>
                 <div className="d-flex flex-wrap align-items-center gap-2 mb-4">
                     <span>{session.email}</span><Badge bg="secondary">{session.role}</Badge>

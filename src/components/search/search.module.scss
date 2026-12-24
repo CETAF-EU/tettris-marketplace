@@ -2,9 +2,28 @@
 
 /* Top Bar */
 .topBarFilters {
+    position: fixed !important;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 1050 !important;
+    width: min(380px, calc(100vw - 2rem));
+    max-height: min(75dvh, 620px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 4px;
     -webkit-box-shadow: 1px 3px 25px -8px rgba(51, 51, 51, 1);
     -moz-box-shadow: 1px 3px 25px -8px rgba(51, 51, 51, 1);
     box-shadow: 1px 3px 25px -8px rgba(51, 51, 51, 1);
+}
+
+/* Compact mobile toolbar; keeps reset and Filters on a single row. */
+.mobileFilterActions {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    button { padding: .5rem .65rem !important; white-space: nowrap; }
 }
 
 /* Search Result */

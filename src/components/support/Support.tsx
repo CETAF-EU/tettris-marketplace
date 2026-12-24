@@ -108,7 +108,6 @@ const Support = () => {
                                             ['How can I provide EPIC certificates or diplomas?', 'A dedicated private certificate process is being prepared. Do not send personal documents through the public catalogue or include them in your public biography. Contact support for guidance.'],
                                             ['Who can see my contact email?', 'Your expert contact email is not displayed on the public profile. Visitors can use the Marketplace contact form.'],
                                         ].map(([question, answer]) => <details className="border rounded p-3 mb-2" key={question}><summary className="fw-semibold">{question}</summary><p className="mt-2 mb-0">{answer}</p></details>)}
-                                        <p className="mt-3"><Link to="/staff">CETAF staff sign-in</Link></p>
                                         <Col className="d-flex flex-column align-items-center mt-5">
                                             <Row><Col><h2 className="fs-2 fw-lightBold">Support</h2></Col></Row>
                                             <Row className="mt-2"><Col><p>You can contact us at support@dissco.jitbit.com for any questions or issues you may have.</p></Col></Row>
