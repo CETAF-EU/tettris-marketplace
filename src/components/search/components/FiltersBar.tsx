@@ -72,7 +72,7 @@ const FiltersBar = ({ ToggleFilters }: Props) => {
     const initialValues = useMemo(() => {
         const values: Dict = { query: searchParams.get('query') ?? '' };
         filters.forEach((filter) => {
-        values[filter.name] = searchParams.get(filter.name) ?? filter.default ?? '';
+        values[filter.name] = filter.type === 'select' && filter.name !== 'serviceType' ? searchParams.getAll(filter.name) : searchParams.get(filter.name) ?? filter.default ?? '';
         });
         return values;
     }, [searchParams.toString(), filters]);
@@ -82,7 +82,7 @@ const FiltersBar = ({ ToggleFilters }: Props) => {
         filters.forEach(filter => {
         if (filter.name === 'serviceType') return; // don't reset serviceType
         searchParams.delete(filter.name);
-        newValues[filter.name] = filter.default ?? '';
+        newValues[filter.name] = filter.type === 'select' ? [] : filter.default ?? '';
         });
         searchParams.delete('query');
         newValues['query'] = '';
@@ -106,7 +106,9 @@ const FiltersBar = ({ ToggleFilters }: Props) => {
         onSubmit={async (values) => {
             Object.entries(values).forEach(([key, value]) => {
             searchParams.delete(key);
-            if (value && value !== 'taxonomicService') {
+            if (Array.isArray(value)) {
+                value.forEach(item => searchParams.append(key, String(item)));
+            } else if (value && value !== 'taxonomicService') {
                 searchParams.set(key, value);
             }
             });
@@ -149,14 +151,14 @@ const FiltersBar = ({ ToggleFilters }: Props) => {
                         filter={filter}
                         currentValue={values[filter.name as keyof typeof values]}
                         hasDefault={!!filters.find(originalFilter => originalFilter.name === filter.name)?.default}
-                        SetFilterValue={(value: string | number | boolean) => setFieldValue(filter.name, value)}
+                        SetFilterValue={(value: string | string[] | number | boolean) => setFieldValue(filter.name, value)}
                         SubmitForm={() => submitForm()}
                         />
                     </Col>
                     ))}
                 </Row>
                 </Col>
-                <Col lg="auto" className="d-none d-lg-block">
+                <Col lg="auto" className="mt-2 mt-lg-0">
                 <Button type="submit" variant={variant}>
                     <p>Search</p>
                 </Button>

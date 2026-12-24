@@ -10,12 +10,12 @@ const GetTaxonomicExperts = async ({
 }: {
     pageNumber: number;
     pageSize: number;
-    searchFilters: { [searchFilter: string]: string };
+    searchFilters: { [searchFilter: string]: string | string[] };
 }) => {
-    const filters: Record<string, string> = {};
+    const filters: Record<string, string | string[]> = {};
     for (const key of ["query","location","language","taxonomicGroup","subTaxonomicGroup","appliedResearch"]) {
         const value = searchFilters?.[key];
-        if (value) filters[key] = value;
+        if (value && (key !== 'query' || typeof value === 'string')) filters[key] = value;
     }
 
     const response = await axios.get(`${import.meta.env.VITE_API_URL}/cordra/experts`, {
@@ -24,6 +24,7 @@ const GetTaxonomicExperts = async ({
             pageSize,
             ...filters,
         },
+        paramsSerializer: { indexes: null },
         headers: {
             'x-marketplace-token': import.meta.env.VITE_MARKETPLACE_API_TOKEN,
         },

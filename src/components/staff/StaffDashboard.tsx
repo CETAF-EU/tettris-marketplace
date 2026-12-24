@@ -1,0 +1,250 @@
+import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { Alert, Badge, Button, Card, Col, Container, Form, Row, Table } from 'react-bootstrap';
+import axios from 'axios';
+import Header from 'components/general/header/Header';
+import Footer from 'components/general/footer/Footer';
+import PrivateEvidence from 'components/taxonomicExpert/components/PrivateEvidence';
+
+type Kind = 'expert' | 'service';
+type Status = 'proposed' | 'accepted' | 'rejected';
+type Session = { token: string; email: string; role: 'administrator' | 'moderator' };
+type RecordSummary = { id: string; name: string; status: Status };
+type Detail = { record: Record<string, unknown>; revision: string; lifecycle: { status?: string }; third_party_confirmation_required: boolean };
+type StaffAccount = { id: number; email: string; role: string; active: number };
+type PrivacyRequest = { record_id: string; status: string; requested_at: string; target_date?: string };
+type Audit = { id: number; at: string; actor: string; action: string; record_id: string; reason: string };
+
+const requestHeaders = (token?: string) => ({
+    'x-marketplace-token': import.meta.env.VITE_MARKETPLACE_API_TOKEN,
+    ...(token ? { Authorization: 'Bearer ' + token } : {}),
+});
+const api = import.meta.env.VITE_API_URL + '/staff';
+const errorMessage = (error: unknown) => {
+    if (axios.isAxiosError(error)) {
+        const detail = error.response?.data?.detail;
+        return typeof detail === 'string' ? detail : 'Unable to complete the request. Check the information and try again.';
+    }
+    return 'Unable to complete the request.';
+};
+
+function RecordValue({ value }: { value: unknown }) {
+    if (value === null || value === undefined || value === '') return <span className="text-muted">Not provided</span>;
+    if (Array.isArray(value)) return value.length ? <ul className="mb-0">{value.map((item, index) => <li key={index}><RecordValue value={item} /></li>)}</ul> : <span className="text-muted">None</span>;
+    if (typeof value === 'object') return <dl className="mb-0">{Object.entries(value).map(([field, item]) =>
+        <div key={field} className="mb-2"><dt className="fw-semibold">{field.replace(/^(schema:|ods:)/, '').replace(/([a-z])([A-Z])/g, '$1 $2')}</dt><dd className="mb-1"><RecordValue value={item} /></dd></div>)}</dl>;
+    return <span style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{String(value)}</span>;
+}
+
+export default function StaffDashboard() {
+    // Staff bearer is intentionally memory-only and never stored with
+    // regular Marketplace expert sessions.
+    const [session, setSession] = useState<Session | null>(null);
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [kind, setKind] = useState<Kind>(() => new URLSearchParams(window.location.search).get('kind') === 'service' ? 'service' : 'expert');
+    const [status, setStatus] = useState<Status>('proposed');
+    const [page, setPage] = useState(1);
+    const [items, setItems] = useState<RecordSummary[]>([]);
+    const [total, setTotal] = useState(0);
+    const [selected, setSelected] = useState<RecordSummary | null>(null);
+    const [detail, setDetail] = useState<Detail | null>(null);
+    const [reason, setReason] = useState('');
+    const [confirmed, setConfirmed] = useState(false);
+    const [section, setSection] = useState<'records' | 'privacy' | 'accounts' | 'audit'>('records');
+    const [accounts, setAccounts] = useState<StaffAccount[]>([]);
+    const [privacy, setPrivacy] = useState<PrivacyRequest[]>([]);
+    const [audit, setAudit] = useState<Audit[]>([]);
+    const [newEmail, setNewEmail] = useState('');
+    const [newPassword, setNewPassword] = useState('');
+    const [newRole, setNewRole] = useState<'administrator' | 'moderator'>('moderator');
+    const [resetId, setResetId] = useState<number | null>(null);
+    const [resetPassword, setResetPassword] = useState('');
+    const [showPasswordChange, setShowPasswordChange] = useState(false);
+    const [currentPassword, setCurrentPassword] = useState('');
+    const [ownNewPassword, setOwnNewPassword] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    const [message, setMessage] = useState('');
+
+    const resetPrivateState = useCallback(() => {
+        setSession(null); setDetail(null); setSelected(null); setItems([]); setPrivacy([]);
+        setAccounts([]); setAudit([]); setNewPassword(''); setResetPassword(''); setReason('');
+        setCurrentPassword(''); setOwnNewPassword(''); setShowPasswordChange(false);
+    }, []);
+
+    const handleError = useCallback((err: unknown) => {
+        setError(errorMessage(err));
+        if (axios.isAxiosError(err) && err.response?.status === 401) resetPrivateState();
+    }, [resetPrivateState]);
+
+    const load = useCallback(async (signal?: AbortSignal) => {
+        if (!session) return;
+        try {
+            setBusy(true); setError('');
+            const headers = requestHeaders(session.token);
+            if (section === 'records') {
+                const response = await axios.get(api + '/records', { signal, headers, params: { kind, status, page } });
+                setItems(response.data.items); setTotal(response.data.total);
+            } else if (section === 'privacy') {
+                setPrivacy((await axios.get(api + '/privacy-requests', { signal, headers })).data);
+            } else if (section === 'accounts') {
+                setAccounts((await axios.get(api + '/accounts', { signal, headers })).data);
+            } else {
+                setAudit((await axios.get(api + '/audit', { signal, headers })).data);
+            }
+        } catch (err) {
+            if (!signal?.aborted) handleError(err);
+        } finally {
+            if (!signal?.aborted) setBusy(false);
+        }
+    }, [session, section, kind, status, page, handleError]);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        void load(controller.signal);
+        return () => controller.abort();
+    }, [load]);
+
+    async function signIn(event: FormEvent) {
+        event.preventDefault(); setBusy(true); setError('');
+        try {
+            const response = await axios.post(api + '/login', { email, password }, { headers: requestHeaders() });
+            setSession(response.data); setSection('records');
+        } catch (err) { handleError(err); }
+        finally { setPassword(''); setBusy(false); }
+    }
+
+    async function signOut() {
+        try { if (session) await axios.post(api + '/logout', {}, { headers: requestHeaders(session.token) }); }
+        catch { /* Remove local access even when the network is unavailable. */ }
+        finally { resetPrivateState(); }
+    }
+
+    async function changeOwnPassword(event: FormEvent) {
+        event.preventDefault(); if (!session) return;
+        setBusy(true); setError('');
+        try {
+            await axios.post(api + '/password', { current_password: currentPassword, new_password: ownNewPassword }, { headers: requestHeaders(session.token) });
+            resetPrivateState(); setMessage('Password updated. Sign in again.');
+        } catch (err) { handleError(err); }
+        finally { setCurrentPassword(''); setOwnNewPassword(''); setBusy(false); }
+    }
+
+    async function choose(item: RecordSummary) {
+        if (!session) return;
+        setDetail(null); setSelected(item); setReason(''); setConfirmed(false); setError(''); setMessage(''); setBusy(true);
+        try {
+            const response = await axios.get(api + '/record', { params: { kind, id: item.id }, headers: requestHeaders(session.token) });
+            setDetail(response.data);
+        } catch (err) { handleError(err); }
+        finally { setBusy(false); }
+    }
+
+    async function review(decision: 'accepted' | 'rejected') {
+        if (!session || !selected || !detail || !reason.trim()) return;
+        setBusy(true); setError(''); setMessage('');
+        try {
+            await axios.post(api + '/review', { kind, id: selected.id, revision: detail.revision, decision, reason, third_party_confirmed: confirmed }, { headers: requestHeaders(session.token) });
+            setDetail(null); setSelected(null); setMessage('Moderation decision saved.'); await load();
+        } catch (err) { handleError(err); }
+        finally { setBusy(false); }
+    }
+
+    async function createStaff(event: FormEvent) {
+        event.preventDefault();
+        if (!session) return;
+        setBusy(true); setError('');
+        try {
+            await axios.post(api + '/accounts', { email: newEmail, password: newPassword, role: newRole }, { headers: requestHeaders(session.token) });
+            setNewEmail(''); setMessage('Staff account created.'); await load();
+        } catch (err) { handleError(err); }
+        finally { setNewPassword(''); setBusy(false); }
+    }
+
+    async function changeAccount(id: number, patch: { active?: boolean; password?: string }) {
+        if (!session) return;
+        setBusy(true); setError('');
+        try { await axios.patch(api + '/accounts/' + id, patch, { headers: requestHeaders(session.token) }); setMessage('Account updated; previous sessions revoked.'); await load(); }
+        catch (err) { handleError(err); }
+        finally { setResetId(null); setResetPassword(''); setBusy(false); }
+    }
+
+    async function completeErasure(id: string) {
+        if (!session || !window.confirm('Confirm that the Cordra record, all attachments and other copies have been erased and the backup replay procedure is recorded. This only records the completed operational action.')) return;
+        setBusy(true); setError('');
+        try { await axios.post(api + '/privacy-requests/complete', { id, confirmed: true }, { headers: requestHeaders(session.token) }); setMessage('Erasure completion recorded.'); await load(); }
+        catch (err) { handleError(err); }
+        finally { setBusy(false); }
+    }
+
+    return <div className="h-100 d-flex flex-column"><Header />
+        <Container className="flex-grow-1 py-4">
+            <h1 className="fs-2 fw-bold mb-3">Marketplace staff</h1>
+            {error && <Alert variant="danger" role="alert">{error}</Alert>}
+            {message && <Alert variant="success">{message}</Alert>}
+            {!session ? <Card className="mx-auto mt-4 p-4" style={{ maxWidth: 480 }}>
+                <h2 className="fs-4">Staff sign-in</h2>
+                <Form onSubmit={signIn}>
+                    <Form.Group className="mb-3"><Form.Label>Email</Form.Label><Form.Control type="email" autoComplete="username" required value={email} onChange={event => setEmail(event.target.value)} /></Form.Group>
+                    <Form.Group className="mb-3"><Form.Label>Password</Form.Label><Form.Control type="password" autoComplete="current-password" required maxLength={128} value={password} onChange={event => setPassword(event.target.value)} /></Form.Group>
+                    <Button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>
+                </Form>
+                <p className="text-muted small mt-3 mb-0">For authorized CETAF staff only. Contact your administrator for account access.</p>
+            </Card> : <>
+                <div className="d-flex flex-wrap align-items-center gap-2 mb-4">
+                    <span>{session.email}</span><Badge bg="secondary">{session.role}</Badge>
+                    <Button variant="outline-secondary" className="ms-auto" onClick={() => setShowPasswordChange(v => !v)}>Change password</Button>
+                    <Button variant="outline-secondary" onClick={signOut}>Sign out</Button>
+                </div>
+                {showPasswordChange && <Form onSubmit={changeOwnPassword} className="border rounded p-3 mb-3">
+                    <Form.Label>Current password</Form.Label><Form.Control type="password" maxLength={128} required autoComplete="current-password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)}/>
+                    <Form.Label className="mt-2">New password (12+ characters)</Form.Label><Form.Control type="password" minLength={12} maxLength={128} required autoComplete="new-password" value={ownNewPassword} onChange={e => setOwnNewPassword(e.target.value)}/>
+                    <Button className="mt-3" type="submit" disabled={busy}>Update password</Button>
+                </Form>}
+                <div className="d-flex flex-wrap gap-2 mb-4" role="navigation" aria-label="Staff sections">
+                    {(['records', 'privacy', ...(session.role === 'administrator' ? ['accounts', 'audit'] : [])] as const).map(item =>
+                        <Button key={item} variant={section === item ? 'primary' : 'outline-primary'} onClick={() => { setSection(item as typeof section); setSelected(null); setDetail(null); setMessage(''); }}>
+                            {{ records: 'Submissions', privacy: 'Privacy requests', accounts: 'Staff accounts', audit: 'Audit history' }[item as typeof section]}
+                        </Button>)}
+                </div>
+                {section === 'records' && <>
+                    <Row className="mb-3 g-3">
+                        <Col md={3}><Form.Label>Record type</Form.Label><Form.Select value={kind} onChange={event => { setKind(event.target.value as Kind); setPage(1); setDetail(null); setSelected(null); }}><option value="expert">Experts</option><option value="service">Services</option></Form.Select></Col>
+                        <Col md={3}><Form.Label>Status</Form.Label><Form.Select value={status} onChange={event => { setStatus(event.target.value as Status); setPage(1); setDetail(null); setSelected(null); }}><option value="proposed">Awaiting review</option><option value="accepted">Approved</option><option value="rejected">Rejected</option></Form.Select></Col>
+                        <Col className="align-self-end"><Button variant="outline-secondary" disabled={busy} onClick={() => void load()}>Refresh</Button></Col>
+                    </Row>
+                    <Row className="g-3"><Col lg={4}><Card className="p-3">
+                        <h2 className="fs-5">Submissions ({total})</h2>
+                        {!items.length && !busy && <p>No submissions found.</p>}
+                        {items.map(item => <Button key={item.id} variant={selected?.id === item.id ? 'primary' : 'outline-secondary'} className="mb-2 text-start" disabled={busy} onClick={() => void choose(item)}><strong>{item.name}</strong><br/><small>{item.id}</small></Button>)}
+                        <div className="d-flex gap-2"><Button variant="outline-secondary" disabled={page === 1 || busy} onClick={() => setPage(p => p - 1)}>Previous</Button><Button variant="outline-secondary" disabled={page * 20 >= total || busy} onClick={() => setPage(p => p + 1)}>Next</Button></div>
+                    </Card></Col><Col lg={8}>{detail ? <Card className="p-3">
+                        <h2 className="fs-5">Review submission</h2>
+                        {detail.lifecycle.status && detail.lifecycle.status !== 'active' && <Alert variant="warning">Privacy status: {detail.lifecycle.status}. This record cannot be published.</Alert>}
+                        <RecordValue value={detail.record}/>
+                        {kind === 'expert' && selected && <PrivateEvidence key={selected.id} expertId={selected.id} staffToken={session.token} erasurePending={detail.lifecycle.status === 'erasure'} />}
+                        {status === 'proposed' && <Form onSubmit={event => event.preventDefault()}>
+                            <Form.Group className="mb-3"><Form.Label>Moderation reason (private audit)</Form.Label><Form.Control as="textarea" maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} required /></Form.Group>
+                            {detail.third_party_confirmation_required && <Form.Check className="mb-3" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} label="All named third parties were notified and confirmed publication." />}
+                            <div className="d-flex gap-2">
+                                <Button variant="success" disabled={busy || !reason.trim() || (detail.third_party_confirmation_required && !confirmed) || (!!detail.lifecycle.status && detail.lifecycle.status !== 'active')} onClick={() => void review('accepted')}>Approve</Button>
+                                <Button variant="danger" disabled={busy || !reason.trim()} onClick={() => void review('rejected')}>Reject</Button>
+                            </div>
+                        </Form>}
+                    </Card> : <p className="text-muted">Select a submission to review its details.</p>}</Col></Row>
+                </>}
+                {section === 'privacy' && <Card className="p-3"><h2 className="fs-5">Privacy requests</h2><Table responsive><thead><tr><th>Record ID</th><th>Status</th><th>Requested</th><th>Target</th><th>Action</th></tr></thead><tbody>
+                    {privacy.map(item => <tr key={item.record_id}><td>{item.record_id}</td><td>{item.status}</td><td>{item.requested_at ? new Date(item.requested_at).toLocaleDateString() : ''}</td><td>{item.target_date ? new Date(item.target_date).toLocaleDateString() : ''}</td><td>{item.status === 'erasure' && session.role === 'administrator' && <Button variant="outline-danger" disabled={busy} onClick={() => void completeErasure(item.record_id)}>Record erasure complete</Button>}</td></tr>)}
+                </tbody></Table>{!privacy.length && !busy && <p>No privacy requests.</p>}
+                {privacy.filter(item => item.status === 'erasure').map(item => <details key={item.record_id} className="border rounded p-2 mb-2"><summary>Evidence for {item.record_id}</summary><PrivateEvidence expertId={item.record_id} staffToken={session.token} erasurePending/></details>)}</Card>}
+                {section === 'accounts' && <Card className="p-3"><h2 className="fs-5">Staff accounts</h2><Table responsive><thead><tr><th>Email</th><th>Role</th><th>State</th><th>Actions</th></tr></thead><tbody>
+                    {accounts.map(account => <tr key={account.id}><td>{account.email}</td><td>{account.role}</td><td>{account.active ? 'Active' : 'Disabled'}</td><td>
+                        {account.email !== session.email && <div className="d-flex flex-wrap gap-2"><Button size="sm" variant="outline-secondary" disabled={busy} onClick={() => void changeAccount(account.id, { active: !account.active })}>{account.active ? 'Disable' : 'Enable'}</Button><Button size="sm" variant="outline-secondary" disabled={busy} onClick={() => { setResetId(account.id); setResetPassword(''); }}>Reset password</Button></div>}
+                        {resetId === account.id && <Form className="mt-2" onSubmit={event => { event.preventDefault(); void changeAccount(account.id, { password: resetPassword }); }}><Form.Label>New password</Form.Label><Form.Control type="password" minLength={12} maxLength={128} autoComplete="new-password" value={resetPassword} onChange={event => setResetPassword(event.target.value)} required/><Button type="submit" size="sm" className="mt-1" disabled={busy}>Save</Button></Form>}
+                    </td></tr>)}
+                </tbody></Table><h3 className="fs-5 mt-3">Create staff account</h3><Form onSubmit={createStaff}><Row className="g-3"><Col md={4}><Form.Label>Email</Form.Label><Form.Control type="email" required value={newEmail} onChange={event => setNewEmail(event.target.value)} /></Col><Col md={4}><Form.Label>Temporary password (12+ characters)</Form.Label><Form.Control type="password" required minLength={12} maxLength={128} autoComplete="new-password" value={newPassword} onChange={event => setNewPassword(event.target.value)}/></Col><Col md={3}><Form.Label>Role</Form.Label><Form.Select value={newRole} onChange={event => setNewRole(event.target.value as typeof newRole)}><option value="moderator">Moderator</option><option value="administrator">Administrator</option></Form.Select></Col><Col className="align-self-end"><Button type="submit" disabled={busy}>Create</Button></Col></Row></Form></Card>}
+                {section === 'audit' && <Card className="p-3"><h2 className="fs-5">Recent audit history</h2><Table responsive><thead><tr><th>Date</th><th>Actor</th><th>Action</th><th>Record</th><th>Reason</th></tr></thead><tbody>{audit.map(item => <tr key={item.id}><td>{new Date(item.at).toLocaleString()}</td><td>{item.actor}</td><td>{item.action}</td><td>{item.record_id}</td><td>{item.reason}</td></tr>)}</tbody></Table></Card>}
+                {busy && <p role="status" className="mt-3">Loading…</p>}
+            </>}
+        </Container><Footer/></div>;
+}

@@ -9,6 +9,7 @@ import SupportRoutes from 'components/support/Routes';
 import TaxonomicServiceRoutes from 'components/taxonomicService/Routes';
 import TaxonomicExpertRoutes from 'components/taxonomicExpert/Routes';
 import PolicyRoutes from 'components/policy/Routes';
+import StaffDashboard from 'components/staff/StaffDashboard';
 
 /* Routes for application */
 const AppRoutes: JSX.Element[] = [
@@ -18,6 +19,7 @@ const AppRoutes: JSX.Element[] = [
     ...(PolicyRoutes as JSX.Element[]),
     ...(TaxonomicServiceRoutes as JSX.Element[]),
     ...(TaxonomicExpertRoutes as JSX.Element[]),
+    <Route key="staff" path="/staff" element={<StaffDashboard />} />,
     <Route key="404" path="*" element={<NotFound404 />} />
 ];
 

@@ -39,6 +39,15 @@ describe('expert search client baseline', () => {
     expect(requestOptions?.params?.pageSize).toBe(10);
   });
 
+  it('passes repeated filter values without bracketed query parameters', async () => {
+    vi.mocked(axios.get).mockResolvedValue({ data: { taxonomicExperts: [], metadata: { totalRecords: 0 } } });
+    await GetTaxonomicExperts({ pageNumber: 1, pageSize: 10, searchFilters: { location: ['Belgium', 'France'], language: ['English', 'French'] } });
+    const options = vi.mocked(axios.get).mock.calls[0][1];
+    expect(options?.params.location).toEqual(['Belgium', 'France']);
+    expect(options?.params.language).toEqual(['English', 'French']);
+    expect(options?.paramsSerializer).toEqual({ indexes: null });
+  });
+
   it.each([[0, 1], [1, 1], [2, 2]])('maps page %i to API page %i', async (requested, expected) => {
     vi.mocked(axios.get).mockResolvedValue({
       data: { taxonomicExperts: [], metadata: { totalRecords: 0 } },
