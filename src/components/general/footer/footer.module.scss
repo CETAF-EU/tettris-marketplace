@@ -2,3 +2,12 @@
 .EUFundedLogo {
     height: 2rem;
 }
+.footerLinks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .3rem .6rem;
+
+    a, span { white-space: nowrap; }
+    a:hover, a:focus-visible { text-decoration: underline; }
+}

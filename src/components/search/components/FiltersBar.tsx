@@ -1,191 +1,87 @@
-/* Import Dependencies */
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import classNames from 'classnames';
-import { Formik, Form } from 'formik';
-import { useMemo, useState } from 'react';
-import { Row, Col, OverlayTrigger, Tooltip } from 'react-bootstrap';
-
-/* Import Hooks */
+import { faMagnifyingGlass, faFilterCircleXmark } from '@fortawesome/free-solid-svg-icons';
+import { Field, Formik, Form } from 'formik';
+import { useId, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-
-/* Import Types */
 import { Dict, Filter as FilterType } from 'app/Types';
-
-/* Import Sources */
 import Filters from 'sources/searchFilters/Filters.json';
 import TaxonomicServiceFilters from 'sources/searchFilters/TaxonomicServiceFilters.json';
-import TaxonimicExpertFilters from 'sources/searchFilters/TaxonomicExpertFilters.json';
+import TaxonomicExpertFilters from 'sources/searchFilters/TaxonomicExpertFilters.json';
 import { canonicalExpertFilters } from './expertFilters';
-
-/* Import Icons */
-import { faMagnifyingGlass, faFilterCircleXmark } from '@fortawesome/free-solid-svg-icons';
-
-/* Import Components */
 import Filter from './Filter';
-import { QueryBar } from 'components/general/FormComponents';
-import { Button } from 'components/general/CustomComponents';
 import { Color, getColor } from 'components/general/ColorPage';
+import styles from './filtersBar.module.scss';
 
-/* Props Type */
-type Props = {
-    ToggleFilters?: Function;
-};
+type Props = { ToggleFilters?: Function };
 
-const FiltersBar = ({ ToggleFilters }: Props) => {
+const expertFilters = canonicalExpertFilters(TaxonomicExpertFilters.taxonomicExpertFilters);
+const serviceFilters: FilterType[] = [...TaxonomicServiceFilters.taxonomicServiceFilters];
+
+export default function FiltersBar({ ToggleFilters }: Props) {
     const [searchParams, setSearchParams] = useSearchParams();
-    const [currentServiceType, setCurrentServiceType] = useState(searchParams.get('serviceType') ?? '');
-
-    const FiltersType: FilterType[] = [...Filters.filters];
-    const taxonomicServicefilters: FilterType[] = [...TaxonomicServiceFilters.taxonomicServiceFilters];
-    const taxonomicExpertFilters: FilterType[] = canonicalExpertFilters(TaxonimicExpertFilters.taxonomicExpertFilters);
-
-    // Check if the serviceType in searchParams has changed
-    const newServiceType = searchParams.get('serviceType') ?? '';
-    if (newServiceType !== currentServiceType) {
-        // Clear all filters except serviceType and query when service type changes
-        const newParams = new URLSearchParams();
-        const serviceType = searchParams.get('serviceType');
-        if (serviceType) newParams.set('serviceType', serviceType);
-        const query = searchParams.get('query');
-        if (query) newParams.set('query', query);
-        setSearchParams(newParams);
-        setCurrentServiceType(newServiceType);
-    }
-
-    const determineFilters = (): { filters: FilterType[], hint: string } => {
-        const filters: FilterType[] = [];
-        const serviceType = searchParams.get('serviceType');
-        let hint = "pollinator academy";
-
-        if (!serviceType) {
-        filters.push(...taxonomicServicefilters);
-        } else if (serviceType === 'taxonomicExpert') {
-        filters.push(...taxonomicExpertFilters);
-        hint = "John Doe";
-        }
-        filters.unshift(...FiltersType);
-        return { filters, hint };
-    };
-
-    const { filters, hint } = useMemo(() => determineFilters(), [searchParams.toString()]);
-
+    const queryId = useId();
+    const serviceType = searchParams.get('serviceType') || 'taxonomicService';
+    const filters = useMemo<FilterType[]>(() => [
+        ...Filters.filters,
+        ...(serviceType === 'taxonomicExpert' ? expertFilters : serviceType === 'taxonomicService' ? serviceFilters : []),
+    ], [serviceType]);
     const initialValues = useMemo(() => {
         const values: Dict = { query: searchParams.get('query') ?? '' };
-        filters.forEach((filter) => {
-        values[filter.name] = filter.type === 'select' && filter.name !== 'serviceType' ? searchParams.getAll(filter.name) : searchParams.get(filter.name) ?? filter.default ?? '';
-        });
+        for (const filter of filters) {
+            values[filter.name] = filter.type === 'select' && filter.name !== 'serviceType'
+                ? searchParams.getAll(filter.name)
+                : searchParams.get(filter.name) ?? filter.default ?? '';
+        }
         return values;
-    }, [searchParams.toString(), filters]);
+    }, [searchParams, filters]);
+    const variant = getColor(window.location) as Color;
 
-    const ResetSearchFilters = (resetForm: Function) => {
-        const newValues: Dict = {};
-        filters.forEach(filter => {
-        if (filter.name === 'serviceType') return; // don't reset serviceType
-        searchParams.delete(filter.name);
-        newValues[filter.name] = filter.type === 'select' ? [] : filter.default ?? '';
+    function apply(values: Dict) {
+        const next = new URLSearchParams();
+        Object.entries(values).forEach(([key, value]) => {
+            if (Array.isArray(value)) value.forEach(item => next.append(key, String(item)));
+            else if (value && value !== 'taxonomicService') next.set(key, String(value));
         });
-        searchParams.delete('query');
-        newValues['query'] = '';
-        setSearchParams(searchParams);
-        resetForm({ values: { ...initialValues, ...newValues } });
-    };
+        setSearchParams(next);
+        ToggleFilters?.();
+    }
 
-    const serviceTypeClass = classNames({
-        'tr-smooth': true,
-        'tc-primary': !searchParams.get('serviceType'),
-        'tc-secondary': searchParams.get('serviceType') === 'referenceCollection',
-        'tc-tertiary': searchParams.get('serviceType') === 'taxonomicExpert'
-    });
-
-    const variant: Color = getColor(window.location) as Color;
-
-    return (
-        <Formik
-        initialValues={initialValues}
-        enableReinitialize={true}
-        onSubmit={async (values) => {
-            Object.entries(values).forEach(([key, value]) => {
-            searchParams.delete(key);
-            if (Array.isArray(value)) {
-                value.forEach(item => searchParams.append(key, String(item)));
-            } else if (value && value !== 'taxonomicService') {
-                searchParams.set(key, value);
-            }
-            });
-            setSearchParams(searchParams);
-            ToggleFilters?.();
-        }}
-        >
-        {({ values, setFieldValue, submitForm, resetForm }) => (
-            <Form translate="no">
-            <Row className="align-items-end">
-                <Col xs={12} lg={filters.length > 4 ? 2 : 4} className="mb-4 mb-lg-0">
-                    <div className="d-flex align-items-center">
-                        <p className={`${serviceTypeClass} fs-5 fw-lightBold me-2`}>Search query</p>
-                        <OverlayTrigger
-                            placement="top"
-                            delay={{ show: 250, hide: 400 }}
-                            overlay={
-                                <Tooltip id="search-tooltip">
-                                    Search by words in the public catalogue. Each word must match a searchable field.
-                                </Tooltip>
-                            }
-                        >
-                            <span style={{ cursor: 'pointer' }} className={`fs-5 fw-bold tc-${variant}`}>?</span>
-                        </OverlayTrigger>
-                    </div>
-                    <QueryBar name="query" placeholder={hint}>
-                        <FontAwesomeIcon icon={faMagnifyingGlass} />
-                    </QueryBar>
-                </Col>
-                <Col>
-                <Row>
-                    {filters.map((filter) => (
-                    <Col
-                        key={filter.name}
-                        xs={12}
-                        lg={filters.length > 4 ? Math.max(3 / filters.length, 2) : 3}
-                        className="mb-2 mb-lg-0"
-                    >
-                        <Filter
-                        filter={filter}
-                        currentValue={values[filter.name as keyof typeof values]}
-                        hasDefault={!!filters.find(originalFilter => originalFilter.name === filter.name)?.default}
-                        SetFilterValue={(value: string | string[] | number | boolean) => setFieldValue(filter.name, value)}
-                        SubmitForm={() => submitForm()}
-                        />
-                    </Col>
-                    ))}
-                </Row>
-                </Col>
-                <Col lg="auto" className="mt-2 mt-lg-0">
-                <Button type="submit" variant={variant}>
-                    <p>Search</p>
-                </Button>
-                </Col>
-                <Col lg="auto" className="ps-0 d-none d-lg-block">
-                    <OverlayTrigger
-                        placement="top"
-                        delay={{ show: 250, hide: 400 }}
-                        overlay={<Tooltip id="reset-tooltip">Reset all filters</Tooltip>}
-                    >
-                        <span className="d-inline-block" style={{ pointerEvents: 'auto' }}>
-                            <Button
-                                type="button"
-                                variant="primary"
-                                className="bgc-error"
-                                OnClick={() => ResetSearchFilters(resetForm)}
-                            >
-                                <FontAwesomeIcon icon={faFilterCircleXmark} size="lg" />
-                            </Button>
-                        </span>
-                    </OverlayTrigger>
-                </Col>
-            </Row>
-            </Form>
-        )}
-        </Formik>
-    );
-};
-
-export default FiltersBar;
+    return <Formik initialValues={initialValues} enableReinitialize onSubmit={apply}>
+        {({ values, setFieldValue, resetForm }) => <Form translate="no" className={styles.grid} data-filter-count={filters.length}>
+            <div className={styles.field}>
+                <label htmlFor={queryId} className={styles.label} title="Search by words in the public catalogue">Search query</label>
+                <div className={styles.queryInput}>
+                    <FontAwesomeIcon icon={faMagnifyingGlass} aria-hidden="true" />
+                    <Field id={queryId} name="query" placeholder={serviceType === 'taxonomicExpert' ? 'John Doe' : 'pollinator academy'} className={styles.input} />
+                </div>
+            </div>
+            {filters.map(filter => <div key={filter.name} className={styles.field}>
+                <Filter filter={filter} currentValue={values[filter.name]}
+                    SetFilterValue={(value: string | string[] | number | boolean) => {
+                        if (filter.name === 'serviceType') {
+                            // A type switch clears the old type's filters, preserving the typed query.
+                            const next = new URLSearchParams();
+                            if (value !== 'taxonomicService') next.set('serviceType', String(value));
+                            if (values.query) next.set('query', String(values.query));
+                            setSearchParams(next);
+                        } else setFieldValue(filter.name, value);
+                    }} />
+            </div>)}
+            <div className={styles.actions}>
+                <button type="submit" className={`${styles.searchButton} bgc-${variant} tc-white`}>Search</button>
+                <button type="button" className={`${styles.resetButton} bgc-error tc-white`} title="Reset all filters" aria-label="Reset all filters"
+                    onClick={() => {
+                        const next = new URLSearchParams();
+                        if (serviceType !== 'taxonomicService') next.set('serviceType', serviceType);
+                        setSearchParams(next);
+                        const cleared: Dict = { query: '' };
+                        for (const filter of filters) cleared[filter.name] = filter.name === 'serviceType'
+                            ? serviceType : filter.type === 'select' ? [] : filter.default ?? '';
+                        resetForm({ values: cleared });
+                    }}>
+                    <FontAwesomeIcon icon={faFilterCircleXmark} aria-hidden="true" />
+                </button>
+            </div>
+        </Form>}
+    </Formik>;
+}

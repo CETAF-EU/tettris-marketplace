@@ -18,6 +18,17 @@ describe('footer', () => {
         }
     });
 
+    it('places the CETAF moderation panel directly before Support on mobile and desktop', () => {
+        const { container } = render(<Footer />);
+        const links = Array.from(container.querySelectorAll('a'));
+        for (const support of links.filter(link => link.getAttribute('href') === '/support')) {
+            const previous = links[links.indexOf(support) - 1];
+            expect(previous).toHaveAttribute('href', '/staff');
+            expect(previous).toHaveTextContent('CETAF moderation panel');
+        }
+        expect(screen.getAllByRole('link', { name: 'CETAF moderation panel' })).toHaveLength(2);
+    });
+
     it('has no link into /cordra, which is restricted to staff', () => {
         const { container } = render(<Footer />);
 
