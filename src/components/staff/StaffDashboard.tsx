@@ -127,7 +127,7 @@ export default function StaffDashboard() {
         setSetupBusy(true); setSetupError(''); setSetupMessage('');
         try {
             await axios.post(api + '/setup/request-code', {}, { headers: requestHeaders() });
-            setSetupCodeSent(true); setSetupMessage('A one-time setup code was sent. Check the mailbox.');
+            setSetupCodeSent(true); setSetupMessage('The mail server accepted the setup email. Check your inbox and spam or junk folder.');
         } catch (err) {
             setSetupError(errorMessage(err));
             if (axios.isAxiosError(err) && err.response?.status === 409) setSetupEmail(null);
@@ -226,8 +226,9 @@ export default function StaffDashboard() {
         finally { setBusy(false); }
     }
 
-    return <div className="h-100 d-flex flex-column"><Header />
-        <Container className="flex-grow-1 py-4">
+    return <div className="h-100 d-flex flex-column">
+        <div className="flex-shrink-0"><Header /></div>
+        <Container as="main" className="flex-grow-1 overflow-auto py-4" style={{ minHeight: 0 }}>
             <h1 className="fs-2 fw-bold mb-3">Marketplace staff</h1>
             {error && <Alert variant="danger" role="alert">{error}</Alert>}
             {message && <Alert variant="success">{message}</Alert>}
@@ -310,5 +311,7 @@ export default function StaffDashboard() {
                 {section === 'audit' && <Card className="p-3"><h2 className="fs-5">Recent audit history</h2><Table responsive><thead><tr><th>Date</th><th>Actor</th><th>Action</th><th>Record</th><th>Reason</th></tr></thead><tbody>{audit.map(item => <tr key={item.id}><td>{new Date(item.at).toLocaleString()}</td><td>{item.actor}</td><td>{item.action}</td><td>{item.record_id}</td><td>{item.reason}</td></tr>)}</tbody></Table></Card>}
                 {busy && <p role="status" className="mt-3">Loading…</p>}
             </>}
-        </Container><Footer/></div>;
+        </Container>
+        <div className="flex-shrink-0"><Footer /></div>
+    </div>;
 }
