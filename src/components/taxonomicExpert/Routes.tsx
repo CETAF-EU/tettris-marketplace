@@ -1,9 +1,10 @@
+import { lazy } from "react";
 /* Import Dependencies */
 import { Route } from "react-router-dom";
 
 /* Import Components */
-import TaxonomicForm from "components/general/FormComponents/TaxonomicForm";
-import TaxonomicExpert from "./TaxonomicExpert";
+const TaxonomicForm = lazy(() => import('components/general/FormComponents/TaxonomicForm'));
+const TaxonomicExpert = lazy(() => import('./TaxonomicExpert'));
 
 
 /* Routes associated with the Expertise page */

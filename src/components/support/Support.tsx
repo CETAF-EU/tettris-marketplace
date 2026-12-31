@@ -20,38 +20,6 @@ const Support = () => {
         return () => clearTimeout(timer);
     }, [fetch.loading]);
 
-    // Inject the widget config and script
-    // useEffect(() => {
-    //     // Inject config as global variable
-    //     const scriptContent = document.createElement('script');
-    //     scriptContent.innerHTML = `
-    //         var hdWidget = {
-    //             position: "right",
-    //             bgColor: "#4c5b6b",
-    //             fgColor: "#ffffff",
-    //             borderColor: "#fff",
-    //             categoryId: 42,
-    //             hideCategory: 0,
-    //             autoShow: 0,
-    //             email: "",
-    //             showKbArticles: 1
-    //         };
-    //     `;
-    //     document.body.appendChild(scriptContent);
-
-    //     // Inject external script
-    //     const script = document.createElement('script');
-    //     script.src = "https://dissco.jitbit.com/helpdesk/js/support-widget-light.js";
-    //     script.defer = true;
-    //     document.body.appendChild(script);
-
-    //     // Cleanup
-    //     return () => {
-    //         document.body.removeChild(scriptContent);
-    //         document.body.removeChild(script);
-    //     };
-    // }, []);
-
     return (
         <div className="h-100 d-flex flex-column">
             <Header />
@@ -79,18 +47,11 @@ const Support = () => {
                                             taxonomists and analytical tools to support specimen identification, classification, and broader scientific collaboration.
                                         </p>
                                         <p>
-                                            The marketplace will act as a catalogue, similar in spirit to the EOSC Marketplace, but specifically tailored for taxonomy. 
-                                            It will combine data-driven interfaces, annotation tools, and expert directories into one accessible entry point. The system 
-                                            will reuse and build upon existing infrastructures like the DiSSCo API and integrate additional services such as Machine Annotation Services (MAS).
+                                            The Marketplace is a catalogue of taxonomic services and expert profiles, bringing both resources together in one place.
                                         </p>
 
-                                        <h4 className="fw-bold mt-4 mb-3">Development Approach</h4>
-                                        <p>
-                                            The services component of the marketplace will be launched first, followed by integration of the expertise module—potentially as 
-                                            a unified frontend with distinct backend systems. Discussions with stakeholders (e.g. DiSSCo, WP3 task leads, community workshops) 
-                                            are shaping both the data model and technical stack. Community-approved tools will be prioritized, with validation rules in place 
-                                            to avoid displaying outdated or unmaintained services.
-                                        </p>
+                                        <h4 className="fw-bold mt-4 mb-3">Catalogue and review</h4>
+                                        <p>Both expert profiles and taxonomic services are available in the catalogue. CETAF reviews submissions before publication. The Marketplace connects visitors with relevant expertise and services; it is not a transaction or booking platform.</p>
 
                                         <h4 className="fw-bold mt-4 mb-3">How to Use the Marketplace</h4>
                                         <div className="d-flex flex-column gap-3">
@@ -110,11 +71,11 @@ const Support = () => {
                                         ].map(([question, answer]) => <details className="border rounded p-3 mb-2" key={question}><summary className="fw-semibold">{question}</summary><p className="mt-2 mb-0">{answer}</p></details>)}
                                         <Col className="d-flex flex-column align-items-center mt-5">
                                             <Row><Col><h2 className="fs-2 fw-lightBold">Support</h2></Col></Row>
-                                            <Row className="mt-2"><Col><p>You can contact us at support@dissco.jitbit.com for any questions or issues you may have.</p></Col></Row>
+                                            <Row className="mt-2"><Col><p>You can contact us at info@cetaf.org for any questions or issues you may have.</p></Col></Row>
                                             <Row className="mt-2">
                                                 <Col>
                                                     <p>
-                                                        Need further assistance? <a href="mailto:support@dissco.jitbit.com" className="tc-tertiary">Create a support ticket</a>.
+                                                        Need further assistance? <a href="mailto:info@cetaf.org" className="tc-tertiary">Email CETAF support</a>.
                                                     </p>
                                                 </Col>
                                             </Row>
