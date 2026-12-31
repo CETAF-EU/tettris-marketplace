@@ -52,3 +52,61 @@ describe('initial staff administrator setup', () => {
         expect(screen.queryByRole('button', { name: 'Send setup code' })).not.toBeInTheDocument();
     });
 });
+
+describe('staff moderation and invitations', () => {
+    it('lets an administrator change an approved record only with a reason', async () => {
+        vi.spyOn(axios, 'get').mockImplementation(async (url, config) => {
+            if (url.endsWith('/setup')) return { data: { available: false } };
+            if (url.endsWith('/records')) return { data: { total: config?.params?.status === 'accepted' ? 1 : 0, items: config?.params?.status === 'accepted' ? [{ id: 'synthetic/expert', name: 'Example expert', status: 'accepted' }] : [] } };
+            return { data: { record: { '@id': 'synthetic/expert', 'schema:person': { 'schema:name': 'Example expert' } }, revision: 'r', lifecycle: {}, third_party_confirmation_required: false } };
+        });
+        const post = vi.spyOn(axios, 'post').mockImplementation(async url => ({ data: url.endsWith('/login') ? { token: 'test-token', role: 'administrator', email: 'admin@example.invalid' } : {} }));
+        render(<StaffDashboard />);
+        fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'admin@example.invalid' } });
+        fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'synthetic-password' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+        const approved = await screen.findByRole('button', { name: 'Approved' });
+        await waitFor(() => expect(approved).toBeEnabled());
+        fireEvent.click(approved);
+        const item = await screen.findByRole('button', { name: /Example expert/ });
+        await waitFor(() => expect(item).toBeEnabled());
+        fireEvent.click(item);
+        const reject = await screen.findByRole('button', { name: 'Reject and unpublish' });
+        expect(reject).toBeDisabled();
+        const reason = screen.getByLabelText(/Reason for decision/);
+        expect(reason).toBeRequired();
+        fireEvent.change(reason, { target: { value: '   ' } });
+        expect(reject).toBeDisabled();
+        fireEvent.change(reason, { target: { value: 'Correction needed' } });
+        expect(reject).toBeEnabled();
+        fireEvent.click(reject);
+        await waitFor(() => expect(post).toHaveBeenCalledWith(expect.stringContaining('/staff/review'), expect.objectContaining({ decision: 'rejected', reason: 'Correction needed', id: 'synthetic/expert' }), expect.anything()));
+    });
+
+    it('sends an invite without a password and allows the recipient to activate', async () => {
+        vi.spyOn(axios, 'get').mockImplementation(async url => ({ data: url.endsWith('/setup') ? { available: false } : url.endsWith('/records') ? { total: 0, items: [] } : [] }));
+        const post = vi.spyOn(axios, 'post').mockImplementation(async url => ({ data: url.endsWith('/login') ? { token: 'test-token', role: 'administrator', email: 'admin@example.invalid' } : { email: 'new@example.invalid' } }));
+        const view = render(<StaffDashboard />);
+        fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'admin@example.invalid' } });
+        fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'synthetic-password' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+        const accounts = await screen.findByRole('button', { name: 'Staff accounts' });
+        await waitFor(() => expect(accounts).toBeEnabled());
+        fireEvent.click(accounts);
+        fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'new@example.invalid' } });
+        const send = screen.getByRole('button', { name: 'Send invitation' });
+        await waitFor(() => expect(send).toBeEnabled());
+        fireEvent.click(send);
+        await waitFor(() => expect(post).toHaveBeenCalledWith(expect.stringContaining('/staff/accounts'), { email: 'new@example.invalid', role: 'moderator' }, expect.anything()));
+        view.unmount();
+        window.history.replaceState(null, '', '/staff#invite=' + 'a'.repeat(43));
+        render(<StaffDashboard />);
+        expect(window.location.hash).toBe('');
+        fireEvent.change(screen.getByLabelText('New password (12+ characters)'), { target: { value: 'synthetic-password' } });
+        fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'synthetic-password' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Activate account' }));
+        await screen.findByText('Your staff account is ready. Sign in with your new password.');
+        expect(screen.getByLabelText('Email')).toHaveValue('new@example.invalid');
+        window.history.replaceState(null, '', '/');
+    });
+});
