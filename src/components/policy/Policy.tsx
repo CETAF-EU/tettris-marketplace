@@ -2,6 +2,7 @@ import { Col, Container, Row } from 'react-bootstrap';
 
 import Header from 'components/general/header/Header';
 import Footer from 'components/general/footer/Footer';
+import { SUPPORT_TICKET_LINK } from 'components/support/supportContact';
 
 const Policy = () => {
     return (
@@ -117,8 +118,9 @@ const Policy = () => {
 
                                 <h3 className="fw-bold mt-4 mb-2">Contact</h3>
                                 <p className="mb-0">
-                                    For any data-related request, users can contact CETAF via the{" "}
-                                    <a className="tc-tertiary" href="/support">Marketplace contact page</a>.
+                                    For any data-related request, users can{" "}
+                                    <a className="tc-tertiary" href={SUPPORT_TICKET_LINK}>create a support ticket by email</a>{" "}
+                                    with CETAF.
                                 </p>
                             </Col>
                         </Row>
