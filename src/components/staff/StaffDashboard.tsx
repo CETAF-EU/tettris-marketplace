@@ -4,16 +4,13 @@ import axios from 'axios';
 import Header from 'components/general/header/Header';
 import Footer from 'components/general/footer/Footer';
 import PrivateEvidence from 'components/taxonomicExpert/components/PrivateEvidence';
+import AuditPanel from './AuditPanel';
+import SubmissionReview from './SubmissionReview';
+import { Kind, Status, Session, RecordSummary, Detail } from './staffTypes';
 
-type Kind = 'expert' | 'service';
-type Status = 'proposed' | 'accepted' | 'rejected';
-type Session = { token: string; email: string; role: 'administrator' | 'moderator' };
-type RecordSummary = { id: string; name: string; status: Status };
-type Detail = { record: Record<string, unknown>; revision: string; lifecycle: { status?: string }; third_party_confirmation_required: boolean };
 type StaffAccount = { id: number; email: string; role: string; active: number };
 type Invitation = { id: number; email: string; role: 'administrator' | 'moderator'; expires: number };
-type PrivacyRequest = { record_id: string; status: string; requested_at: string; target_date?: string };
-type Audit = { id: number; at: string; actor: string; action: string; record_id: string; reason: string };
+type PrivacyRequest = { record_id: string; status: string; requested_at: string; target_date?: string; confirmation_pending?: number };
 
 const requestHeaders = (token?: string) => ({
     'x-marketplace-token': import.meta.env.VITE_MARKETPLACE_API_TOKEN,
@@ -21,7 +18,6 @@ const requestHeaders = (token?: string) => ({
 });
 const statusLabels: Record<Status, string> = { proposed: 'Awaiting review', accepted: 'Approved', rejected: 'Rejected' };
 const statusColors: Record<Status, string> = { proposed: 'warning', accepted: 'success', rejected: 'danger' };
-const formatField = (field: string) => field.replace(/^(schema:|ods:)/, '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase());
 const api = import.meta.env.VITE_API_URL + '/staff';
 const errorMessage = (error: unknown) => {
     if (axios.isAxiosError(error)) {
@@ -30,14 +26,6 @@ const errorMessage = (error: unknown) => {
     }
     return 'Unable to complete the request.';
 };
-
-function RecordValue({ value }: { value: unknown }) {
-    if (value === null || value === undefined || value === '') return <span className="text-muted">Not provided</span>;
-    if (Array.isArray(value)) return value.length ? <ul className="mb-0">{value.map((item, index) => <li key={index}><RecordValue value={item} /></li>)}</ul> : <span className="text-muted">None</span>;
-    if (typeof value === 'object') return <dl className="mb-0">{Object.entries(value).map(([field, item]) =>
-        <div key={field} className="mb-2"><dt className="fw-semibold">{formatField(field)}</dt><dd className="mb-1"><RecordValue value={item} /></dd></div>)}</dl>;
-    return <span style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{String(value)}</span>;
-}
 
 export default function StaffDashboard() {
     // Staff bearer is intentionally memory-only and never stored with
@@ -65,7 +53,6 @@ export default function StaffDashboard() {
     const [section, setSection] = useState<'records' | 'privacy' | 'accounts' | 'audit'>('records');
     const [accounts, setAccounts] = useState<StaffAccount[]>([]);
     const [privacy, setPrivacy] = useState<PrivacyRequest[]>([]);
-    const [audit, setAudit] = useState<Audit[]>([]);
     const [newEmail, setNewEmail] = useState('');
     const [invitations, setInvitations] = useState<Invitation[]>([]);
     const [inviteToken, setInviteToken] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('invite') || '');
@@ -100,7 +87,7 @@ export default function StaffDashboard() {
 
     const resetPrivateState = useCallback(() => {
         setSession(null); setBusy(false); clearSelection(); setItems([]); setPrivacy([]);
-        setAccounts([]); setInvitations([]); setAudit([]); setNewEmail(''); setResetPassword(''); setReason('');
+        setAccounts([]); setInvitations([]); setNewEmail(''); setResetPassword(''); setReason('');
         setCurrentPassword(''); setOwnNewPassword(''); setShowPasswordChange(false);
     }, [clearSelection]);
 
@@ -125,8 +112,6 @@ export default function StaffDashboard() {
                     axios.get(api + '/invitations', { signal, headers }),
                 ]);
                 if (!signal?.aborted) { setAccounts(accountResponse.data); setInvitations(inviteResponse.data); }
-            } else {
-                setAudit((await axios.get(api + '/audit', { signal, headers })).data);
             }
         } catch (err) {
             if (!signal?.aborted) handleError(err);
@@ -224,8 +209,8 @@ export default function StaffDashboard() {
         if (!session || !selected || !detail || !reason.trim() || detail.record['@id'] !== selected.id) return;
         setBusy(true); setError(''); setMessage('');
         try {
-            await axios.post(api + '/review', { kind, id: selected.id, revision: detail.revision, decision, reason, third_party_confirmed: confirmed }, { headers: requestHeaders(session.token) });
-            clearSelection(); setMessage('Moderation decision saved: ' + statusLabels[decision] + '.'); 
+            const result = await axios.post(api + '/review', { kind, id: selected.id, revision: detail.revision, decision, reason, third_party_confirmed: confirmed }, { headers: requestHeaders(session.token) });
+            clearSelection(); setMessage('Moderation decision saved: ' + statusLabels[decision] + '.' + (result.data.email_sent === true ? ' Registrant email accepted by mail server.' : result.data.email_sent === false || result.data.email_sent === null ? ' Registrant email not sent; please follow up.' : '')); 
             if (items.length === 1 && page > 1) setPage(p => p - 1); else await load();
         } catch (err) { handleError(err); }
         finally { setBusy(false); }
@@ -270,10 +255,10 @@ export default function StaffDashboard() {
         finally { setResetId(null); setResetPassword(''); setBusy(false); }
     }
 
-    async function completeErasure(id: string) {
-        if (!session || !window.confirm('Confirm that the Cordra record, all attachments and other copies have been erased and the backup replay procedure is recorded. This only records the completed operational action.')) return;
+    async function completeErasure(id: string, retry = false) {
+        if (!session || (!retry && !window.confirm('Confirm that the Cordra record, all attachments and other copies have been erased and the backup replay procedure is recorded. This only records the completed operational action.'))) return;
         setBusy(true); setError('');
-        try { await axios.post(api + '/privacy-requests/complete', { id, confirmed: true }, { headers: requestHeaders(session.token) }); setMessage('Erasure completion recorded.'); await load(); }
+        try { const response = await axios.post(api + '/privacy-requests/complete', { id, confirmed: true }, { headers: requestHeaders(session.token) }); setMessage('Erasure completion recorded.' + (response.data.email_sent === true ? ' Confirmation email accepted by mail server.' : response.data.email_sent === false ? ' Confirmation email failed. Retry from the privacy queue.' : ' No verified contact pending.')); await load(); }
         catch (err) { handleError(err); }
         finally { setBusy(false); }
     }
@@ -355,29 +340,10 @@ export default function StaffDashboard() {
                                 {Array.from(new Set([1, page - 1, page, page + 1, Math.ceil(total / 20)].filter(n => n >= 1 && n <= Math.ceil(total / 20)))).sort((a,b) => a-b).map(n => <Button key={n} size="sm" variant={n === page ? 'primary' : 'outline-secondary'} aria-label={'Page ' + n} aria-current={n === page ? 'page' : undefined} disabled={busy || n === page} onClick={() => { clearSelection(); setItems([]); setPage(n); }}>{n}</Button>)}
                             </nav>}
                         </div>}
-                    </Card></Col><Col lg={8}>{detail && selected ? <Card className="p-3 p-md-4">
-                        <div className="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 ref={detailHeading} tabIndex={-1} className="fs-4 mb-0 text-break">{selected.name}</h2><Badge bg={statusColors[selected.status]} text={selected.status === 'proposed' ? 'dark' : undefined}>{statusLabels[selected.status]}</Badge></div>
-                        {detail.lifecycle.status && detail.lifecycle.status !== 'active' && <Alert variant="warning">Privacy status: {detail.lifecycle.status}. This record cannot be published.</Alert>}
-                        <div className="mb-3"><RecordValue value={detail.record[kind === 'expert' ? 'schema:person' : 'schema:service']}/></div>
-                        <details open className="border rounded p-3 mb-3">
-                            <summary className="fw-semibold">Submission details</summary>
-                            <div className="mt-3"><RecordValue value={Object.fromEntries(Object.entries(detail.record).filter(([field]) => !['schema:person', 'schema:service'].includes(field)))}/></div>
-                        </details>
-                        {kind === 'expert' && <PrivateEvidence key={selected.id} expertId={selected.id} staffToken={session.token} erasurePending={detail.lifecycle.status === 'erasure'} />}
-                        {(selected.status === 'proposed' || session.role === 'administrator') && <Form onSubmit={event => event.preventDefault()} className="border-top pt-3 mt-3">
-                            <h3 className="fs-5">{selected.status === 'proposed' ? 'Moderation decision' : 'Change moderation status'}</h3>
-                            <Form.Group controlId="staffReviewReason" className="mb-3"><Form.Label>Reason for decision <span className="text-danger" aria-hidden="true">*</span> (required)</Form.Label><Form.Control as="textarea" rows={3} maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} required placeholder="Explain why this decision is being made."/><Form.Text>Required for every status change. Stored in the private audit history. {reason.length}/1000</Form.Text></Form.Group>
-                            {selected.status !== 'accepted' && detail.third_party_confirmation_required && <Form.Check className="mb-3" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} label="All named third parties were notified and confirmed publication." />}
-                            <div className="d-flex flex-wrap gap-2">
-                                {selected.status !== 'accepted' && <Button variant="success" disabled={busy || !reason.trim() || (detail.third_party_confirmation_required && !confirmed) || (!!detail.lifecycle.status && detail.lifecycle.status !== 'active')} onClick={() => void review('accepted')}>Approve</Button>}
-                                {selected.status !== 'rejected' && <Button variant="outline-danger" disabled={busy || !reason.trim()} onClick={() => void review('rejected')}>{selected.status === 'accepted' ? 'Reject and unpublish' : 'Reject'}</Button>}
-                                {selected.status !== 'proposed' && session.role === 'administrator' && <Button variant="outline-secondary" disabled={busy || !reason.trim()} onClick={() => void review('proposed')}>Return to review</Button>}
-                            </div>
-                        </Form>}
-                    </Card> : <Card className="p-4 text-muted"><p className="mb-0">{busy && selected ? 'Loading submission…' : 'Select a submission from the list to view its details and make a decision.'}</p></Card>}</Col></Row>
+                    </Card></Col><Col lg={8}><SubmissionReview detail={detail} selected={selected} kind={kind} session={session} busy={busy} reason={reason} confirmed={confirmed} headingRef={detailHeading} onReason={setReason} onConfirmed={setConfirmed} onReview={review}/></Col></Row>
                 </>}
                 {section === 'privacy' && <Card className="p-3"><h2 className="fs-5">Privacy requests</h2><p className="text-muted">These are requests from verified expert profile owners to withdraw their profile from public view or erase their personal data, together with retention expiries. Erasure completion records work already performed; it does not delete the record or backups automatically.</p><Table responsive><thead><tr><th>Record ID</th><th>Status</th><th>Requested</th><th>Target</th><th>Action</th></tr></thead><tbody>
-                    {privacy.map(item => <tr key={item.record_id}><td>{item.record_id}</td><td>{{withdrawn: 'Withdrawn', erasure: 'Erasure requested', erased: 'Erasure completed', expired: 'Retention expired'}[item.status] ?? item.status}</td><td>{item.requested_at ? new Date(item.requested_at).toLocaleDateString() : ''}</td><td>{item.target_date ? new Date(item.target_date).toLocaleDateString() : ''}</td><td>{item.status === 'erasure' && session.role === 'administrator' && <Button variant="outline-danger" disabled={busy} onClick={() => void completeErasure(item.record_id)}>Record erasure complete</Button>}</td></tr>)}
+                    {privacy.map(item => <tr key={item.record_id}><td>{item.record_id}</td><td>{{withdrawn: 'Withdrawn', erasure: 'Erasure requested', erased: 'Erasure completed', expired: 'Retention expired'}[item.status] ?? item.status}</td><td>{item.requested_at ? new Date(item.requested_at).toLocaleDateString() : ''}</td><td>{item.target_date ? new Date(item.target_date).toLocaleDateString() : ''}</td><td>{item.status === 'erasure' && session.role === 'administrator' && <Button variant="outline-danger" disabled={busy} onClick={() => void completeErasure(item.record_id)}>Record erasure complete</Button>}{item.status === 'erased' && item.confirmation_pending === 1 && session.role === 'administrator' && <Button variant="outline-primary" disabled={busy} onClick={() => void completeErasure(item.record_id, true)}>Retry deletion email</Button>}</td></tr>)}
                 </tbody></Table>{!privacy.length && !busy && <p>No privacy requests.</p>}
                 {privacy.filter(item => item.status === 'erasure').map(item => <details key={item.record_id} className="border rounded p-2 mb-2"><summary>Evidence for {item.record_id}</summary><PrivateEvidence expertId={item.record_id} staffToken={session.token} erasurePending/></details>)}</Card>}
                 {section === 'accounts' && <Card className="p-3"><h2 className="fs-5">Staff accounts</h2><Table responsive><thead><tr><th>Email</th><th>Role</th><th>State</th><th>Actions</th></tr></thead><tbody>
@@ -389,7 +355,7 @@ export default function StaffDashboard() {
                     <h3 className="fs-5 mt-4">Invitations</h3>{!invitations.length ? <p className="text-muted">No outstanding invitations.</p> : <Table responsive><thead><tr><th>Email</th><th>Role</th><th>Expiry</th><th>Actions</th></tr></thead><tbody>
                         {invitations.map(invite => <tr key={invite.id}><td>{invite.email}</td><td>{invite.role}</td><td>{invite.expires * 1000 <= Date.now() ? 'Expired' : new Date(invite.expires * 1000).toLocaleString()}</td><td><div className="d-flex gap-2 flex-wrap"><Button size="sm" variant="outline-primary" disabled={busy} onClick={() => void sendInvitation(invite.email, invite.role)}>Resend</Button><Button size="sm" variant="outline-danger" disabled={busy} onClick={() => void revokeInvitation(invite.id)}>Revoke</Button></div></td></tr>)}
                     </tbody></Table>}</Card>}
-                {section === 'audit' && <Card className="p-3"><h2 className="fs-5">Recent audit history</h2><Table responsive><thead><tr><th>Date</th><th>Actor</th><th>Action</th><th>Record</th><th>Reason</th></tr></thead><tbody>{audit.map(item => <tr key={item.id}><td>{new Date(item.at).toLocaleString()}</td><td>{item.actor}</td><td>{item.action}</td><td>{item.record_id}</td><td>{item.reason}</td></tr>)}</tbody></Table></Card>}
+                {section === 'audit' && session.role === 'administrator' && <AuditPanel api={api} headers={requestHeaders(session.token) as Record<string, string>} onError={handleError}/> }
                 {busy && <p role="status" className="mt-3">Loading…</p>}
             </>}
         </Container>

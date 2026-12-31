@@ -1,8 +1,9 @@
+import { lazy } from "react";
 /* Import Dependencies */
 import { Route } from "react-router-dom";
 
 /* Import Components */
-import Policy from "./Policy";
+const Policy = lazy(() => import('./Policy'));
 
 /* Routes associated with the policy page */
 const routes = [

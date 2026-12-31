@@ -1,9 +1,10 @@
+import { lazy } from "react";
 /* Import Dependencies */
 import { Route } from "react-router-dom";
 
 /* Import Components */
-import TaxonomicService from "./TaxonomicService";
-import TaxonomicForm from "components/general/FormComponents/TaxonomicForm";
+const TaxonomicService = lazy(() => import('./TaxonomicService'));
+const TaxonomicForm = lazy(() => import('components/general/FormComponents/TaxonomicForm'));
 
 
 /* Routes associated with the Taxonomic Service page */

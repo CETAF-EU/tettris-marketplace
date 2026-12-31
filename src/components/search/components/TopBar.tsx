@@ -50,7 +50,7 @@ const TopBar = () => {
         path = "/rf/suggestNewReferenceCollection"
     }
     else if (searchParams.get('serviceType') === 'taxonomicExpert') {
-        textButton = "Add my expertise"
+        textButton = "Add/edit my expertise"
         path = "/te/registerYourExpertise"
     }
     const variant: Color = getColor(globalThis.location) as Color;
@@ -115,7 +115,7 @@ const TopBar = () => {
                 >
                     <Button type="button"
                         variant={variant}
-                        className="fs-5 fs-lg-4"
+                        className={`fs-5 fs-lg-4 ${styles.expertiseAction}`}
                         OnClick={() => navigate(path)}
                     >
                         {textButton}

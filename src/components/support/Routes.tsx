@@ -1,8 +1,9 @@
+import { lazy } from "react";
 /* Import Dependencies */
 import { Route } from "react-router-dom";
 
 /* Import Components */
-import Support from "./Support";
+const Support = lazy(() => import('./Support'));
 
 /* Routes associated with the support page */
 const routes = [

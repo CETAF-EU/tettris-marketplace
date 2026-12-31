@@ -1,4 +1,5 @@
 /* Import Dependencies */
+import { Suspense } from 'react';
 import { BrowserRouter as Router, Routes } from 'react-router-dom';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 
@@ -17,9 +18,9 @@ const App = () => {
   return (
     <div className="h-100 w-100">
       <Router>
-        <Routes>
-          {AppRoutes}
-        </Routes>
+        <Suspense fallback={<div className="d-flex justify-content-center align-items-center h-100" role="status">Loading Marketplace…</div>}>
+          <Routes>{AppRoutes}</Routes>
+        </Suspense>
       </Router>
     </div>
   );

@@ -26,6 +26,15 @@
     button { padding: .5rem .65rem !important; white-space: nowrap; }
 }
 
+/* Let longer CTA labels fit without overflowing small screens. */
+.expertiseAction {
+    max-width: 100%;
+    width: auto;
+    white-space: normal;
+    line-height: 1.25;
+    text-align: center;
+}
+
 /* Search Result */
 .searchResult {
     height: 11rem;

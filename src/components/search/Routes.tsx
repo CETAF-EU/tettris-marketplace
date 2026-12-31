@@ -1,9 +1,10 @@
+import { lazy } from "react";
 /* Import Dependencies */
 import { Route } from "react-router-dom";
 
 /* Import Components */
-import Search from "./Search";
-import PollinatorCollections from "../pollinatorCollections/PollinatorCollections";
+const Search = lazy(() => import('./Search'));
+const PollinatorCollections = lazy(() => import('../pollinatorCollections/PollinatorCollections'));
 
 
 /* Routes associated with the Search page */

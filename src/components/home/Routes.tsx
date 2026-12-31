@@ -1,9 +1,10 @@
+import { lazy } from "react";
 /* Import Dependencies */
 import { Route } from "react-router-dom";
 
 /* Import Components */
-import Home from "./Home";
-import ReferenceCollection from "components/referenceCollection/ReferenceCollection";
+const Home = lazy(() => import('./Home'));
+const ReferenceCollection = lazy(() => import('components/referenceCollection/ReferenceCollection'));
 
 
 /* Routes associated with the Home page */

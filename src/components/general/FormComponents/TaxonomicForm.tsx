@@ -102,7 +102,7 @@ const TaxonomicForm = () => {
     if (isExpertForm) {
         description = 'Welcome to the Taxonomic Expert form. This registration form allows you to create a public profile in the CETAF Taxonomic e-Service and Expertise Marketplace.\n\nFor each field, we explain why the information is requested and how it will be used. The information you provide is intended to help others discover, understand and contact taxonomic experts and service providers.\n\nParticipation is voluntary. You will be asked to give explicit consent before submitting your profile.';
     } else if (isReferenceCollectionForm) {
-        description = 'Reference collections are managed through the help desk. Please email support@dissco.jitbit.com and the team will help you with your request.';
+        description = 'Reference collections are managed through the help desk. Please email info@cetaf.org and the team will help you with your request.';
     }
 
     const sended = isExpertForm
@@ -672,8 +672,8 @@ const TaxonomicForm = () => {
                                                 <p className="fs-4 mb-2">
                                                     Please send your request to the help desk:
                                                 </p>
-                                                <a href="mailto:support@dissco.jitbit.com" className="tc-tertiary fs-4 fw-lightBold">
-                                                    support@dissco.jitbit.com
+                                                <a href="mailto:info@cetaf.org" className="tc-tertiary fs-4 fw-lightBold">
+                                                    info@cetaf.org
                                                 </a>
                                             </Col>
                                         </Row>
