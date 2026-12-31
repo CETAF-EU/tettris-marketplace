@@ -6,6 +6,7 @@ import { useFetch } from 'app/Hooks';
 import Header from 'components/general/header/Header';
 import Footer from 'components/general/footer/Footer';
 import { Spinner } from 'components/general/CustomComponents';
+import { SUPPORT_EMAIL, SUPPORT_TICKET_LINK } from './supportContact';
 
 const Support = () => {
     const fetch = useFetch();
@@ -72,11 +73,11 @@ const Support = () => {
                                         ].map(([question, answer]) => <details className="border rounded p-3 mb-2" key={String(question)}><summary className="fw-semibold">{question}</summary><p className="mt-2 mb-0">{answer}</p></details>)}
                                         <Col className="d-flex flex-column align-items-center mt-5">
                                             <Row><Col><h2 className="fs-2 fw-lightBold">Support</h2></Col></Row>
-                                            <Row className="mt-2"><Col><p>You can contact us at info@cetaf.org for any questions or issues you may have.</p></Col></Row>
+                                            <Row className="mt-2"><Col><p>You can contact us at {SUPPORT_EMAIL} for any questions or issues you may have.</p></Col></Row>
                                             <Row className="mt-2">
                                                 <Col>
                                                     <p>
-                                                        Need further assistance? <a href="mailto:info@cetaf.org" className="tc-tertiary">Email CETAF support</a>.
+                                                        Need further assistance? <a href={SUPPORT_TICKET_LINK} className="tc-tertiary">Create a support ticket by email</a>.
                                                     </p>
                                                 </Col>
                                             </Row>
