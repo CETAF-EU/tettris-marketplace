@@ -298,7 +298,21 @@
                 "jsonPath": "$['schema:additionalProperty'][1]",
                 "title": "Available on App Store",
                 "description": "Application is available on the following app stores, relevant for apps",
-                "type": "multi-string"
+                "type": "multi-select",
+                "options": [
+                    "Google Play Store",
+                    "Apple App Store",
+                    "Amazon Appstore",
+                    "Aptoide",
+                    "Huawei AppGallery",
+                    "Samsung Galaxy Store",
+                    "Cydia",
+                    "F-Droid",
+                    "AppBrain App Market",
+                    "Appland",
+                    "Baidu",
+                    "GetJar"
+                ]
             },
             {
                 "jsonPath": "$['schema:additionalProperty'][2]",
